@@ -125,7 +125,14 @@
     .tile.stale { opacity: 0.58; border: 2px dashed rgba(15, 23, 42, 0.45); }
     .tile.sel { outline: 3px solid var(--info); outline-offset: 2px; }
     @media (max-width: 640px) {
-      .tiles { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 7px; }
+      .tiles {
+        grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+        gap: 7px;
+        max-height: 360px;
+        overflow-y: auto;
+        padding: 3px;
+        -webkit-overflow-scrolling: touch;
+      }
       .tile { padding: 8px 9px; min-height: 54px; }
       .tile b { font-size: 11.5px; }
     }
@@ -142,6 +149,7 @@
       padding: 8px; border-bottom: 1.5px solid var(--line); white-space: nowrap;
     }
     table.rtable td { padding: 9px 8px; border-bottom: 1px solid #f1f5f9; vertical-align: top; }
+    table.rtable td.col-when { white-space: nowrap; }
     table.rtable tr.click { cursor: pointer; }
     table.rtable tr.click:hover { background: var(--surface-2); }
 
@@ -217,6 +225,122 @@
       border-radius: 999px; padding: 8px 14px; font-weight: 700; font-size: 13px;
     }
     #lbLink { color: #e2e8f0; font-size: 13.5px; text-decoration: underline; }
+
+    /* Weekly Inspection Schedule */
+    .sched-now {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;
+      background: linear-gradient(135deg, #ecfdf5, #f0fdf4);
+      border: 1.5px solid #a7f3d0; border-radius: 12px;
+      padding: 10px 14px; margin-bottom: 12px; font-size: 13px;
+    }
+    .sched-now .dot {
+      width: 8px; height: 8px; border-radius: 50%; background: var(--normal);
+      display: inline-block; box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.22);
+    }
+    .sched-wrap { overflow-x: auto; }
+    table.sched {
+      width: 100%; border-collapse: separate; border-spacing: 0;
+      border: 1px solid var(--line); border-radius: 12px; overflow: hidden; font-size: 13px;
+    }
+    table.sched th {
+      padding: 10px 12px; text-align: left; font-size: 12.5px; font-weight: 700;
+      border-bottom: 1.5px solid var(--line); border-right: 1px solid var(--line);
+      background: var(--surface-2); color: var(--ink);
+    }
+    table.sched th:last-child { border-right: 0; }
+    table.sched th small { display: block; font-weight: 500; font-family: var(--font-num); font-size: 11px; color: var(--mute); margin-top: 2px; }
+    table.sched th.sh-m { background: #eff6ff; color: #1e40af; }
+    table.sched th.sh-a { background: #eef2ff; color: #3730a3; }
+    table.sched th.sh-n { background: #f1f5f9; color: #334155; }
+    table.sched td {
+      padding: 10px 12px; vertical-align: top;
+      border-bottom: 1px solid var(--line); border-right: 1px solid var(--line);
+      background: var(--surface);
+    }
+    table.sched tr:last-child td { border-bottom: 0; }
+    table.sched td:last-child { border-right: 0; }
+    table.sched td.day-col { width: 118px; white-space: nowrap; font-weight: 700; background: var(--surface-2); }
+    table.sched tr.is-today td { background: #fafdfb; }
+    table.sched tr.is-today td.day-col { background: #ecfdf5; }
+    table.sched td.is-active {
+      background: #ecfdf5 !important;
+      box-shadow: inset 0 0 0 2px var(--normal);
+    }
+    table.sched td.all-day {
+      background: #fff7ed; color: #9a3412; font-weight: 700;
+      text-align: center; vertical-align: middle; padding: 13px 12px;
+    }
+    table.sched tr.is-empty td { color: #94a3b8; padding: 7px 12px; }
+
+    .day-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 700;
+    }
+    .d-mon { background: #fef9c3; color: #854d0e; }
+    .d-tue { background: #fce7f3; color: #9d174d; }
+    .d-wed { background: #dcfce7; color: #166534; }
+    .d-thu { background: #ffedd5; color: #9a3412; }
+    .d-fri { background: #e0f2fe; color: #075985; }
+    .d-sat { background: #ede9fe; color: #5b21b6; }
+    .d-sun { background: #ffe4e6; color: #9f1239; }
+    .today-tag {
+      display: inline-block; margin-top: 4px; font-size: 10.5px; font-weight: 800;
+      color: var(--normal);
+    }
+    .now-badge {
+      display: inline-block; margin-bottom: 6px; padding: 2px 8px; border-radius: 999px;
+      background: var(--normal); color: #fff; font-size: 10.5px; font-weight: 700;
+    }
+
+    .sch-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+    .sch-chip {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 9px; border-radius: 8px; font-size: 12px; font-weight: 600;
+      background: var(--surface-2); color: var(--ink); border: 1px solid var(--line);
+      line-height: 1.3;
+    }
+    .sch-chip.link { cursor: pointer; transition: background 0.12s, border-color 0.12s; }
+    .sch-chip.link:hover { background: #e0e7ff; border-color: #818cf8; color: #312e81; }
+    .sch-chip .st { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+    .sch-chip .st.ok { background: var(--normal); }
+    .sch-chip .st.warn { background: var(--warning); }
+    .sch-chip .st.crit { background: var(--critical); }
+    .sch-chip .st.stby { background: var(--standby); }
+    .sch-chip .st.none { background: #cbd5e1; }
+
+    .sched-foot {
+      margin-top: 12px; padding: 10px 13px; border-radius: 11px;
+      background: var(--surface-2); border: 1px solid var(--line);
+      font-size: 12.5px; color: var(--mute); display: grid; gap: 6px;
+    }
+    .sched-shifts { display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--ink); font-size: 12px; }
+    .sched-shifts b { font-weight: 700; }
+
+    /* Mobile: turn schedule rows into clean day cards */
+    @media (max-width: 780px) {
+      .sched-now { flex-direction: column; align-items: flex-start; gap: 8px; padding: 10px 12px; }
+      table.sched { border: 0; border-radius: 0; overflow: visible; }
+      table.sched thead { display: none; }
+      table.sched, table.sched tbody { display: block; }
+      table.sched tbody { display: grid; gap: 9px; }
+      table.sched tr {
+        display: grid; border: 1px solid var(--line); border-radius: 13px;
+        overflow: hidden; background: var(--surface);
+      }
+      table.sched tr.is-today { border-color: var(--normal); box-shadow: 0 0 0 1px var(--normal); }
+      table.sched td { border-right: 0; border-bottom: 1px solid #f1f5f9; padding: 9px 11px; }
+      table.sched td.day-col {
+        width: auto; display: flex; align-items: center; justify-content: space-between;
+        border-bottom: 1px solid var(--line);
+      }
+      table.sched td.sh-cell::before {
+        content: attr(data-shift); display: block;
+        font-size: 11.5px; font-weight: 700; color: var(--mute); margin-bottom: 5px;
+      }
+      table.sched tr.is-empty td.sh-cell { display: none; }
+      table.sched tr.is-empty td.day-col::after { content: 'ไม่มีรายการหลัก'; font-size: 11.5px; font-weight: 500; color: #94a3b8; }
+      table.sched td.all-day { text-align: left; }
+    }
   </style>
 </head>
 
@@ -280,6 +404,109 @@
     const params = new URLSearchParams(location.search);
     const DEMO = params.get('demo') === '1' || !CONFIG.APPS_SCRIPT_URL;
     const state = { period: 7, sys: 'all', sel: null, records: [], latest: {}, byMachine: {}, charts: {}, error: '' };
+
+    // ---------- weekly schedule (ฤดูหีบ 2569/70) ----------
+    const SHIFTS = [
+      { key: 'm', icon: '☀️', name: 'กะเช้า', time: '08.00–16.00 น.', cls: 'sh-m' },
+      { key: 'a', icon: '🌤', name: 'กะบ่าย', time: '16.00–00.00 น.', cls: 'sh-a' },
+      { key: 'n', icon: '🌙', name: 'กะดึก', time: '00.00–08.00 น.', cls: 'sh-n' }
+    ];
+    const WEEKLY_SCHEDULE = [
+      { dow: 1, day: 'จันทร์', cls: 'd-mon',
+        m: ['A1', 'A2', 'A3', 'A4', 'A5', 'SC11/0', 'SC11/1', 'BC12/0', 'BC12/3', 'BC12/4'],
+        a: ['ปั๊มระบบน้ำ', 'ปั๊มโซนนอก'],
+        n: ['ระบบพัดลม', 'ปั๊มลม'] },
+      { dow: 2, day: 'อังคาร', cls: 'd-tue',
+        m: ['BC14', 'BC15/0', 'BC15/1', 'BC15/2', 'BC24'],
+        a: ['ปั๊ม Block 2', 'ปั๊มระบบขี้เถ้า'],
+        n: ['ระบบ Boiler Feed Pump', 'Stoker'] },
+      { dow: 3, day: 'พุธ', cls: 'd-wed',
+        m: ['BC16', 'BC17', 'BC18', 'ใบปาดหน้าเตา', 'Air compressor'],
+        a: ['SC01', 'SC02', 'BC03', 'BC04', 'BC05', 'BC06', 'BC07', 'SC08', 'BC09/0', 'BC09/1', 'BC10', 'BC13'],
+        n: ['ระบบ Bagasse Feeder', 'Modulate Air Damper'] },
+      { dow: 4, day: 'พฤหัสบดี', cls: 'd-thu', allDay: '🧹 ทำความสะอาดบริเวณรอบแผนก จัดเก็บเครื่องมืออุปกรณ์' },
+      { dow: 5, day: 'ศุกร์', cls: 'd-fri' },
+      { dow: 6, day: 'เสาร์', cls: 'd-sat' },
+      { dow: 0, day: 'อาทิตย์', cls: 'd-sun' }
+    ];
+
+    // Map schedule labels to a machine in MACHINES or a system tab for quick jump
+    const MACHINE_BY_CODE = (() => {
+      const map = {};
+      MACHINES.forEach(m => { map[m.name.toUpperCase().replace(/[\s-]+/g, '')] = m; });
+      return map;
+    })();
+    const SCHED_SYS_MAP = {
+      'ปั๊มระบบน้ำ': 'pump', 'ปั๊มโซนนอก': 'pump', 'ปั๊ม Block 2': 'pump', 'ปั๊มระบบขี้เถ้า': 'pump',
+      'ระบบพัดลม': 'fan', 'ปั๊มลม': 'aircomp', 'Air compressor': 'aircomp',
+      'ระบบ Boiler Feed Pump': 'bfp', 'Stoker': 'stoker', 'ระบบ Bagasse Feeder': 'bgfd',
+      'ใบปาดหน้าเตา': 'slat'
+    };
+    function currentShiftKey() {
+      const h = new Date().getHours();
+      return h >= 8 && h < 16 ? 'm' : h >= 16 ? 'a' : 'n';
+    }
+    function renderSchedChip(label) {
+      const m = MACHINE_BY_CODE[label.toUpperCase().replace(/[\s-]+/g, '')];
+      if (m) {
+        const lv = levelFor(m.id);
+        const stCls = lv === 'normal' ? 'ok' : lv === 'warning' ? 'warn' : (lv === 'critical' || lv === 'fault') ? 'crit' : lv === 'standby' ? 'stby' : 'none';
+        return `<span class="sch-chip link" data-m="${esc(m.id)}" title="ดูรายละเอียด ${esc(m.name)} (${LV_TH[lv]})"><i class="st ${stCls}"></i>${esc(label)}</span>`;
+      }
+      const sysId = SCHED_SYS_MAP[label];
+      if (sysId) return `<span class="sch-chip link" data-sched-sys="${sysId}" title="ดูแผนผังกลุ่มนี้">${esc(label)}</span>`;
+      return `<span class="sch-chip">${esc(label)}</span>`;
+    }
+    function renderSchedule() {
+      const todayDow = new Date().getDay(), activeSh = currentShiftKey();
+      const todayRow = WEEKLY_SCHEDULE.find(d => d.dow === todayDow);
+      const shiftInfo = SHIFTS.find(s => s.key === activeSh);
+      const nowItems = todayRow?.allDay ? [todayRow.allDay] : (todayRow?.[activeSh] || []);
+      return `<div class="card">
+        <h2 class="card-title">📅 ตารางตรวจสอบเครื่องจักร รายสัปดาห์ <small>ประจำฤดูหีบ 2569/70 · แตะชื่อเครื่องเพื่อดูสถานะ</small></h2>
+        <div class="sched-now">
+          <span style="display:inline-flex;align-items:center;gap:7px;font-weight:700"><i class="dot"></i>ตอนนี้: วัน${todayRow.day} · ${shiftInfo.name} <span class="num muted" style="font-weight:500">(${shiftInfo.time})</span></span>
+          <div class="sch-chips">${nowItems.length ? (todayRow.allDay ? `<b>${esc(todayRow.allDay)}</b>` : nowItems.map(renderSchedChip).join('')) : '<span class="muted">ไม่มีรอบตรวจหลักในกะนี้</span>'}</div>
+        </div>
+        <div class="sched-wrap">
+          <table class="sched">
+            <thead><tr>
+              <th>วัน</th>
+              ${SHIFTS.map(s => `<th class="${s.cls}">${s.icon} ${s.name}<small>${s.time}</small></th>`).join('')}
+            </tr></thead>
+            <tbody>
+              ${WEEKLY_SCHEDULE.map(d => {
+                const isToday = d.dow === todayDow;
+                const isEmpty = !d.allDay && !d.m && !d.a && !d.n;
+                return `<tr class="${isToday ? 'is-today' : ''} ${isEmpty ? 'is-empty' : ''}">
+                  <td class="day-col">
+                    <span class="day-pill ${d.cls}">${d.day}</span>
+                    ${isToday ? '<div class="today-tag">● วันนี้</div>' : ''}
+                  </td>
+                  ${d.allDay ? `<td class="all-day ${isToday ? 'is-active' : ''}" colspan="3">${isToday ? '<div class="now-badge">กิจกรรมวันนี้</div><br>' : ''}${esc(d.allDay)}</td>`
+                    : SHIFTS.map(s => {
+                        const items = d[s.key] || [];
+                        const isAct = isToday && s.key === activeSh;
+                        return `<td class="sh-cell ${isAct ? 'is-active' : ''}" data-shift="${s.icon} ${s.name} (${s.time})">
+                          ${isAct ? '<span class="now-badge">กะปัจจุบัน</span>' : ''}
+                          ${items.length ? `<div class="sch-chips">${items.map(renderSchedChip).join('')}</div>` : '<span class="muted">—</span>'}
+                        </td>`;
+                      }).join('')}
+                </tr>`;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+        <div class="sched-foot">
+          <div class="sched-shifts">
+            <span>☀️ <b>กะเช้า</b> <span class="num">08.00–16.00 น.</span></span>
+            <span>🌤 <b>กะบ่าย</b> <span class="num">16.00–00.00 น.</span></span>
+            <span>🌙 <b>กะดึก</b> <span class="num">00.00–08.00 น.</span></span>
+          </div>
+          <div><b>หมายเหตุ:</b> ตรวจสอบเครื่องจักรประจำกะที่ได้รับมอบหมาย ตามตารางตรวจสอบเครื่องจักร เครื่องจักรใดที่ไม่เดินใช้งาน ใส่เครื่องหมาย (-) และรวบรวมเอกสาร ส่งในแฟ้มเก็บข้อมูลก่อนออกกะทุกครั้ง</div>
+        </div>
+      </div>`;
+    }
 
     // ---------- evaluation (same rules as the form; used for demo data) ----------
     function evaluateField(f, val) {
@@ -400,6 +627,20 @@
           ${kpi('stale', staleN, `ค้างตรวจ`, `ยังไม่เคยตรวจ ${counts.none}`)}
         </div>
 
+        ${renderSchedule()}
+
+        <div class="card" id="mapCard">
+          <h2 class="card-title">แผนผังเครื่องจักร <small>สีตามสถานะล่าสุด · เส้นประจาง = ค้างตรวจ</small></h2>
+          <div class="tabs">${[['all', 'ทั้งหมด'], ...SYSTEMS.map(s => [s.id, s.name])].map(([id, n]) => `<button data-sys="${id}" class="${state.sys === id ? 'on' : ''}">${esc(n)}</button>`).join('')}</div>
+          <div class="tiles">${MACHINES.filter(m => state.sys === 'all' || m.systemId === state.sys).map(m => {
+            const r = latestOf(m.id), lv = levelFor(m.id);
+            return `<div class="tile ${lv} ${isStale(m.id) && r ? 'stale' : ''} ${state.sel === m.id ? 'sel' : ''}" data-m="${esc(m.id)}" title="${esc(m.name)} · ${LV_TH[lv]}${r ? ` · ${thDate(r.date)} ${thTime(r.receivedAt)}` : ''}">
+              <b>${esc(m.name)}</b><span>${r ? `${thDate(r.date)}${r.receivedAt ? ' · ' + thTime(r.receivedAt) : ''}` : 'ยังไม่เคยตรวจ'}</span></div>`; }).join('')}</div>
+          <div class="legend">${['normal', 'warning', 'critical', 'fault', 'standby', 'none'].map(l => `<span><i style="background:${LV_COLOR[l]}"></i>${LV_TH[l]}</span>`).join('')}</div>
+        </div>
+
+        <div id="detail"></div>
+
         <div class="row">
           <div class="card">
             <h2 class="card-title">สถานะตามระบบ <small>จำนวนเครื่อง (สถานะล่าสุด)</small></h2>
@@ -412,22 +653,10 @@
                 <td class="cell-head"><div><b>${esc(m.name)}</b><br><span class="muted" style="font-size:12px">${esc(getSystem(m.systemId).name)}</span></div></td>
                 <td data-lbl="สถานะ"><span class="badge ${lv}">${LV_TH[lv]}</span></td>
                 <td class="cell-full" data-lbl="รายละเอียด"><div>${esc(r.issues || '-')}${r.remark ? `<br><span class="muted">📝 ${esc(r.remark)}</span>` : ''}${r.photos?.length ? `<div class="thumbs">${thumbs(r.photos)}</div>` : ''}</div></td>
-                <td data-lbl="ตรวจเมื่อ"><div>${thDate(r.date)}${r.receivedAt ? ` <span class="num">${thTime(r.receivedAt)}</span>` : ''}<br><span class="muted" style="font-size:11.5px">${esc(r.inspector)} · ${ago(daysAgo(r.date))}</span></div></td></tr>`; }).join('')}
+                <td class="col-when" data-lbl="ตรวจเมื่อ"><div>${thDate(r.date)}${r.receivedAt ? ` <span class="num">${thTime(r.receivedAt)}</span>` : ''}<br><span class="muted" style="font-size:11.5px">${esc(r.inspector)} · ${ago(daysAgo(r.date))}</span></div></td></tr>`; }).join('')}
               </tbody></table>` : `<div class="empty">🎉 ไม่มีเครื่องที่ต้องติดตาม</div>`}</div>
           </div>
         </div>
-
-        <div class="card">
-          <h2 class="card-title">แผนผังเครื่องจักร <small>สีตามสถานะล่าสุด · เส้นประจาง = ค้างตรวจ</small></h2>
-          <div class="tabs">${[['all', 'ทั้งหมด'], ...SYSTEMS.map(s => [s.id, s.name])].map(([id, n]) => `<button data-sys="${id}" class="${state.sys === id ? 'on' : ''}">${esc(n)}</button>`).join('')}</div>
-          <div class="tiles">${MACHINES.filter(m => state.sys === 'all' || m.systemId === state.sys).map(m => {
-            const r = latestOf(m.id), lv = levelFor(m.id);
-            return `<div class="tile ${lv} ${isStale(m.id) && r ? 'stale' : ''} ${state.sel === m.id ? 'sel' : ''}" data-m="${esc(m.id)}" title="${esc(m.name)} · ${LV_TH[lv]}${r ? ` · ${thDate(r.date)} ${thTime(r.receivedAt)}` : ''}">
-              <b>${esc(m.name)}</b><span>${r ? `${thDate(r.date)}${r.receivedAt ? ' · ' + thTime(r.receivedAt) : ''}` : 'ยังไม่เคยตรวจ'}</span></div>`; }).join('')}</div>
-          <div class="legend">${['normal', 'warning', 'critical', 'fault', 'standby', 'none'].map(l => `<span><i style="background:${LV_COLOR[l]}"></i>${LV_TH[l]}</span>`).join('')}</div>
-        </div>
-
-        <div id="detail"></div>
 
         <div class="card">
           <h2 class="card-title">การตรวจล่าสุด <small>15 รายการ</small></h2>
@@ -523,6 +752,8 @@
         const id = ph.dataset.photo; document.getElementById('lbImg').src = `https://drive.google.com/thumbnail?id=${id}&sz=w1400`;
         document.getElementById('lbLink').href = `https://drive.google.com/file/d/${id}/view`; document.getElementById('lightbox').style.display = 'flex'; return;
       }
+      const schedSys = e.target.closest('[data-sched-sys]');
+      if (schedSys) { state.sys = schedSys.dataset.schedSys; render(); document.getElementById('mapCard')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
       const sysBtn = e.target.closest('[data-sys]');
       if (sysBtn) { state.sys = sysBtn.dataset.sys; return render(); }
       if (e.target.closest('#btnCloseDetail')) { state.sel = null; return render(); }
