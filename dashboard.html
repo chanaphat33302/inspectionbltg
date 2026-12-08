@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Dashboard ตรวจเช็คเครื่องจักร · Boiler &amp; TG</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    .ctrl-group {
+      display: flex; align-items: center; gap: 6px;
+    }
+    .ctrl-select {
+      width: auto; min-height: 36px; padding: 6px 10px; font-size: 13px; font-weight: 600;
+      background: #1e293b; color: #fff; border: 1px solid #334155; border-radius: 10px;
+    }
+    .ctrl-select:focus { box-shadow: none; border-color: #10b981; }
+    .ctrl-btn {
+      min-height: 36px; padding: 6px 12px; font-size: 13px; font-weight: 700;
+      background: var(--accent); color: #fff; border: 0; border-radius: 10px; white-space: nowrap;
+    }
+    .ctrl-btn:hover { background: var(--accent-hover); }
+    .pill {
+      background: #f59e0b; color: #111; border-radius: 999px;
+      padding: 4px 10px; font-size: 11px; font-weight: 800; white-space: nowrap;
+    }
+
+    main.dash-shell {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 16px;
+      padding-bottom: calc(28px + env(safe-area-inset-bottom));
+      display: grid;
+      gap: 14px;
+    }
+
+    /* KPI Strip: 7 cols desktop -> 4 cols tablet (hero=2) -> 2/3 cols mobile (hero=full) */
+    .kpis {
+      display: grid;
+      grid-template-columns: 1.35fr repeat(6, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .kpi {
+      background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 13px 14px; border-left: 5px solid var(--none); box-shadow: var(--shadow);
+      min-width: 0;
+    }
+    .kpi .n { font-family: var(--font-num); font-size: 28px; font-weight: 700; line-height: 1.1; }
+    .kpi .t { color: var(--ink); font-size: 12.5px; font-weight: 600; margin-top: 4px; }
+    .kpi .s { font-size: 11px; color: var(--mute); margin-top: 2px; }
+    .kpi.cover { border-left-color: var(--info); }
+    .kpi.normal { border-left-color: var(--normal); }
+    .kpi.warning { border-left-color: var(--warning); }
+    .kpi.critical { border-left-color: var(--critical); }
+    .kpi.fault { border-left-color: var(--fault); }
+    .kpi.standby { border-left-color: var(--standby); }
+    .kpi.stale { border-left-color: #94a3b8; }
+
+    .prog {
+      height: 6px; border-radius: 999px; background: #e2e8f0; overflow: hidden; margin-top: 8px;
+    }
+    .prog > i { display: block; height: 100%; background: var(--info); border-radius: 999px; }
+
+    @media (max-width: 1120px) {
+      .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .kpi.cover { grid-column: span 2; }
+    }
+    @media (max-width: 640px) {
+      main.dash-shell { padding: 12px; gap: 12px; }
+      .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+      .kpi { padding: 10px 11px; border-radius: 13px; border-left-width: 4px; }
+      .kpi.cover { grid-column: 1 / -1; }
+      .kpi .n { font-size: 22px; }
+      .kpi .t { font-size: 11.5px; }
+    }
+    @media (max-width: 380px) {
+      .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    .row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
+    @media (max-width: 960px) { .row { grid-template-columns: minmax(0, 1fr); gap: 12px; } }
+
+    /* System Filter Tabs: wrapped on desktop, smooth single-row scroll on mobile */
+    .tabs {
+      display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px;
+    }
+    .tabs button {
+      border: 1px solid var(--line); background: var(--surface-2); color: var(--ink);
+      border-radius: 999px; padding: 7px 13px; font-size: 12.5px; font-weight: 600;
+      white-space: nowrap; flex-shrink: 0; transition: all 0.12s;
+    }
+    .tabs button:hover { background: #e2e8f0; }
+    .tabs button.on { background: var(--brand); color: #fff; border-color: var(--brand); }
+    @media (max-width: 640px) {
+      .tabs {
+        flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; margin-bottom: 10px;
+        -webkit-overflow-scrolling: touch; scrollbar-width: none;
+      }
+      .tabs::-webkit-scrollbar { display: none; }
+    }
+
+    /* Machine Tiles */
+    .tiles {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+      gap: 8px;
+    }
+    .tile {
+      border-radius: 12px; padding: 9px 11px; color: #fff; cursor: pointer;
+      border: 2px solid transparent; min-height: 60px;
+      display: flex; flex-direction: column; justify-content: space-between;
+      transition: transform 0.1s, box-shadow 0.12s;
+    }
+    .tile:hover { transform: translateY(-1px); box-shadow: 0 4px 10px rgba(15, 23, 42, 0.12); }
+    .tile b { display: block; font-size: 12.5px; line-height: 1.25; word-break: break-word; }
+    .tile span { font-size: 10.5px; opacity: 0.9; margin-top: 4px; }
+    .tile.normal { background: var(--normal); }
+    .tile.warning { background: var(--warning); }
+    .tile.critical { background: var(--critical); }
+    .tile.fault { background: var(--fault); }
+    .tile.standby { background: var(--standby); }
+    .tile.none { background: #e2e8f0; color: #475569; }
+    .tile.stale { opacity: 0.58; border: 2px dashed rgba(15, 23, 42, 0.45); }
+    .tile.sel { outline: 3px solid var(--info); outline-offset: 2px; }
+    @media (max-width: 640px) {
+      .tiles { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 7px; }
+      .tile { padding: 8px 9px; min-height: 54px; }
+      .tile b { font-size: 11.5px; }
+    }
+
+    .legend { display: flex; flex-wrap: wrap; gap: 8px 14px; font-size: 11.5px; color: var(--mute); margin-top: 12px; }
+    .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+
+    /* Responsive Tables (desktop table -> clean stacked cards on mobile) */
+    .scroll { overflow-x: auto; max-height: 440px; overflow-y: auto; }
+    table.rtable { width: 100%; border-collapse: collapse; font-size: 13px; }
+    table.rtable th {
+      position: sticky; top: 0; background: var(--surface); z-index: 1;
+      text-align: left; color: var(--mute); font-weight: 600; font-size: 12px;
+      padding: 8px; border-bottom: 1.5px solid var(--line); white-space: nowrap;
+    }
+    table.rtable td { padding: 9px 8px; border-bottom: 1px solid #f1f5f9; vertical-align: top; }
+    table.rtable tr.click { cursor: pointer; }
+    table.rtable tr.click:hover { background: var(--surface-2); }
+
+    @media (max-width: 720px) {
+      .scroll { max-height: none; overflow: visible; }
+      table.rtable thead { display: none; }
+      table.rtable, table.rtable tbody { display: block; }
+      table.rtable tbody { display: grid; gap: 8px; }
+      table.rtable tr {
+        display: grid; gap: 4px; padding: 11px 12px;
+        border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2);
+      }
+      table.rtable td {
+        display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
+        padding: 2px 0; border: 0; font-size: 13px;
+      }
+      table.rtable td[data-lbl]::before {
+        content: attr(data-lbl); color: var(--mute); font-size: 11.5px; font-weight: 600;
+        flex-shrink: 0; padding-top: 1px;
+      }
+      table.rtable td[data-lbl] > div, table.rtable td[data-lbl] > span { text-align: right; }
+      table.rtable td.cell-head {
+        order: -1;
+        display: flex; justify-content: space-between; align-items: center; gap: 8px;
+        padding-bottom: 6px; margin-bottom: 2px; border-bottom: 1px solid var(--line);
+      }
+      table.rtable td.cell-head::before { display: none; }
+      table.rtable td.cell-full { display: block; }
+      table.rtable td.cell-full::before { display: block; margin-bottom: 2px; }
+      table.rtable td.cell-full > div { text-align: left; }
+    }
+
+    /* Detail Panel & Charts */
+    .detail-head {
+      display: flex; justify-content: space-between; gap: 10px; align-items: flex-start;
+      flex-wrap: wrap; margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--line);
+    }
+    .detail-head h3 { margin: 0; font-size: 19px; font-weight: 800; line-height: 1.25; }
+    .detail-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .issues {
+      background: #fff7ed; border: 1px solid #fed7aa; border-radius: 12px;
+      padding: 10px 12px; font-size: 13px; margin-bottom: 12px;
+    }
+    .charts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; margin-bottom: 14px; }
+    @media (max-width: 900px) { .charts { grid-template-columns: minmax(0, 1fr); } }
+    .chart-panel { background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+    .chart-panel b { display: block; font-size: 13px; margin-bottom: 8px; }
+    .chartbox { position: relative; height: 250px; }
+    .chartbox.tall { height: 320px; }
+    @media (max-width: 640px) {
+      .chartbox { height: 215px; }
+      .chartbox.tall { height: 270px; }
+    }
+
+    /* Photos & Lightbox */
+    .thumbs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .thumbs img {
+      width: 56px; height: 56px; object-fit: cover; border-radius: 9px;
+      cursor: zoom-in; background: #e2e8f0; border: 1px solid var(--line);
+    }
+    .gallery img { width: 96px; height: 96px; }
+    @media (max-width: 640px) { .gallery img { width: 82px; height: 82px; } }
+
+    #lightbox {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.92); backdrop-filter: blur(4px);
+      z-index: 50; display: none; align-items: center; justify-content: center;
+      padding: 20px; flex-direction: column; gap: 12px;
+    }
+    #lightbox img { max-width: 100%; max-height: 78vh; border-radius: 12px; box-shadow: var(--shadow-lg); }
+    #lbClose {
+      position: absolute; top: calc(14px + env(safe-area-inset-top)); right: 16px;
+      background: rgba(255, 255, 255, 0.16); color: #fff; border: 0;
+      border-radius: 999px; padding: 8px 14px; font-weight: 700; font-size: 13px;
+    }
+    #lbLink { color: #e2e8f0; font-size: 13.5px; text-decoration: underline; }
+  </style>
+</head>
+
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon">📊</div>
+        <div class="brand-text">
+          <h1>Dashboard ตรวจเช็คเครื่องจักร Boiler &amp; TG</h1>
+          <small id="updated">กำลังโหลด…</small>
+        </div>
+      </div>
+      <div class="top-actions">
+        <nav class="nav-pills" aria-label="เมนูหลัก">
+          <a href="index.html">📋 ฟอร์มตรวจ</a>
+          <a href="dashboard.html" class="active">📊 Dashboard</a>
+        </nav>
+        <div class="ctrl-group">
+          <span class="pill" id="demoPill" style="display:none">DEMO</span>
+          <select id="selPeriod" class="ctrl-select" aria-label="ช่วงวันที่ถือว่าตรวจแล้ว">
+            <option value="7">รอบ 7 วัน</option>
+            <option value="14">รอบ 14 วัน</option>
+            <option value="30">รอบ 30 วัน</option>
+          </select>
+          <button class="ctrl-btn" id="btnRefresh" type="button">↻ รีเฟรช</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="app" class="dash-shell"></main>
+
+  <div id="lightbox">
+    <button type="button" id="lbClose">✕ ปิด</button>
+    <img id="lbImg" alt="">
+    <a id="lbLink" target="_blank" rel="noopener">เปิดรูปต้นฉบับใน Google Drive ↗</a>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="systems.js"></script>
+  <script src="machines.js"></script>
+  <script>
+    // ---------- helpers ----------
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const getSystem = id => SYSTEMS.find(s => s.id === id);
+    const fieldsOf = sys => sys.groups.flatMap(g => g.fields);
+    const LV_TH = { fault: 'ขัดข้อง (F)', critical: 'วิกฤต', warning: 'เฝ้าระวัง', normal: 'ปกติ', standby: 'หยุดรอ (S)', none: 'ยังไม่เคยตรวจ' };
+    const LV_RANK = { fault: 4, critical: 3, warning: 2, normal: 1, standby: 0, none: -1 };
+    const LV_COLOR = { fault: '#881337', critical: '#e11d48', warning: '#d97706', normal: '#059669', standby: '#64748b', none: '#cbd5e1' };
+    const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const parseYmd = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+    const daysAgo = s => Math.round((parseYmd(ymd(new Date())) - parseYmd(s)) / 86400000);
+    const thDate = s => { const d = parseYmd(s); return d.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' }); };
+    const thTime = ms => ms ? new Date(ms).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + ' น.' : '';
+    const ago = n => n <= 0 ? 'วันนี้' : n + ' วันที่แล้ว';
+    const driveId = url => (String(url).match(/\/d\/([\w-]+)/) || [])[1];
+    const thumbs = (urls, big) => (urls || []).map(driveId).filter(Boolean).map(id =>
+      `<img loading="lazy" src="https://drive.google.com/thumbnail?id=${id}&sz=w${big ? 300 : 160}" data-photo="${id}" alt="รูป">`).join('');
+
+    const params = new URLSearchParams(location.search);
+    const DEMO = params.get('demo') === '1' || !CONFIG.APPS_SCRIPT_URL;
+    const state = { period: 7, sys: 'all', sel: null, records: [], latest: {}, byMachine: {}, charts: {}, error: '' };
+
+    // ---------- evaluation (same rules as the form; used for demo data) ----------
+    function evaluateField(f, val) {
+      if (val === '' || val == null) return 'empty';
+      if (f.type === 'check') return val === 'x' ? 'critical' : 'normal';
+      const n = parseFloat(val); if (isNaN(n)) return 'empty';
+      if (f.critGt !== undefined && n > f.critGt) return 'critical';
+      if (f.warnGt !== undefined && n > f.warnGt) return 'warning';
+      if (f.critLt !== undefined && n < f.critLt) return 'critical';
+      if (f.warnLt !== undefined && n < f.warnLt) return 'warning';
+      return 'normal';
+    }
+    function levelOf(sys, status, values) {
+      if (status === 'S') return 'standby'; if (status === 'F') return 'fault';
+      let w = 'normal';
+      fieldsOf(sys).forEach(f => { const l = evaluateField(f, values[f.key]); if (l === 'critical') w = 'critical'; else if (l === 'warning' && w !== 'critical') w = 'warning'; });
+      return w;
+    }
+    function issuesOf(sys, values) {
+      return fieldsOf(sys).map(f => {
+        const l = evaluateField(f, values[f.key]); if (l !== 'critical' && l !== 'warning') return '';
+        return `${f.short || f.label} ${f.type === 'check' ? (f.badLabel || 'ผิดปกติ') : values[f.key] + (f.unit ? ' ' + f.unit : '')}`;
+      }).filter(Boolean).join('; ');
+    }
+
+    // ---------- demo data ----------
+    function genDemo() {
+      let seed = 20260101; const rnd = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+      const people = CONFIG.INSPECTORS, recs = [], today = new Date();
+      MACHINES.forEach(m => {
+        const sys = getSystem(m.systemId), fields = fieldsOf(sys);
+        const skipLatest = rnd() < 0.12;
+        const base = {}; fields.forEach(f => {
+          if (f.type === 'check') return;
+          const ref = f.warnGt ?? f.critGt;
+          base[f.key] = ref ? ref * (0.35 + rnd() * 0.45) : (f.warnLt || f.critLt) ? 55 + rnd() * 35 : 5 + rnd() * 25;
+        });
+        const drift = rnd() < 0.15 ? 0.06 : 0.005;
+        const mostlyStandby = rnd() < 0.1;
+        for (let w = 11; w >= (skipLatest ? 2 : 0); w--) {
+          const d = new Date(today); d.setDate(d.getDate() - w * 7 - Math.floor(rnd() * 3));
+          d.setHours(8 + Math.floor(rnd() * 9), Math.floor(rnd() * 60), 0, 0);
+          let status = mostlyStandby ? (rnd() < 0.8 ? 'S' : 'R') : (rnd() < 0.03 ? 'F' : 'R');
+          const values = {};
+          if (status === 'R') fields.forEach(f => {
+            if (f.type === 'check') { values[f.key] = rnd() < 0.015 ? 'x' : '/'; return; }
+            let v = base[f.key] * (1 + drift * (11 - w)) * (1 + (rnd() - 0.5) * 0.08);
+            if (w === 0 && rnd() < 0.015) v = (f.critGt || f.warnGt || 50) * 1.08;
+            values[f.key] = Math.round(v * 100) / 100;
+          });
+          recs.push({
+            id: m.id + w, receivedAt: d.getTime(), date: ymd(d), systemId: m.systemId, zone: m.zone, machine: m.name, machineId: m.id,
+            inspector: people[Math.floor(rnd() * people.length)], status, level: levelOf(sys, status, values),
+            issues: status === 'F' ? 'สถานะ Fault (F)' : issuesOf(sys, values), remark: status === 'F' ? 'ชำรุด รอซ่อมบำรุง' : '', values, photos: []
+          });
+        }
+      });
+      return recs;
+    }
+
+    // ---------- load ----------
+    async function load() {
+      state.error = '';
+      document.getElementById('updated').textContent = 'กำลังโหลด…';
+      try {
+        if (DEMO) { state.records = genDemo(); }
+        else {
+          const res = await fetch(`${CONFIG.APPS_SCRIPT_URL}?action=data&days=180&token=${encodeURIComponent(CONFIG.TOKEN)}`);
+          let j; try { j = await res.json(); } catch { throw new Error('เซิร์ฟเวอร์ตอบกลับไม่ถูกต้อง — ตรวจ Deploy (Anyone) และ New version หลังแก้ Code.gs'); }
+          if (!j.ok) throw new Error(j.error === 'unauthorized' ? 'TOKEN ไม่ตรงกับ Code.gs' : j.error);
+          if (!Array.isArray(j.inspections) || j.service) throw new Error('Apps Script ที่ Deploy อยู่ยังเป็นเวอร์ชันเก่า (ไม่รองรับ Dashboard) — วางโค้ด Code.gs ใหม่ แล้วไปที่ Deploy → Manage deployments → ไอคอนดินสอ → Version: New version → Deploy');
+          state.records = j.inspections;
+        }
+        document.getElementById('demoPill').style.display = DEMO ? 'inline-block' : 'none';
+        document.getElementById('updated').textContent = 'อัปเดต ' + new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + ` · ${state.records.length} รายการตรวจ`;
+      } catch (e) { state.error = e.message; document.getElementById('updated').textContent = 'โหลดข้อมูลไม่สำเร็จ'; }
+      index(); render();
+    }
+
+    function index() {
+      state.byMachine = {}; state.latest = {};
+      state.records.forEach(r => (state.byMachine[r.machineId] ||= []).push(r));
+      Object.entries(state.byMachine).forEach(([id, arr]) => {
+        arr.sort((a, b) => a.date.localeCompare(b.date) || a.receivedAt - b.receivedAt);
+        state.latest[id] = arr[arr.length - 1];
+      });
+    }
+    const latestOf = id => state.latest[id] || null;
+    const levelFor = id => latestOf(id)?.level || 'none';
+    const isStale = id => { const r = latestOf(id); return !r || daysAgo(r.date) > state.period; };
+
+    // ---------- render ----------
+    function destroyCharts() { Object.values(state.charts).forEach(c => c.destroy()); state.charts = {}; }
+
+    function render() {
+      destroyCharts();
+      const app = document.getElementById('app');
+      if (state.error) { app.innerHTML = `<div class="banner err"><b>โหลดข้อมูลไม่สำเร็จ:</b> ${esc(state.error)}</div>`; return; }
+
+      const counts = { fault: 0, critical: 0, warning: 0, normal: 0, standby: 0, none: 0 };
+      let fresh = 0;
+      MACHINES.forEach(m => { counts[levelFor(m.id)]++; if (!isStale(m.id)) fresh++; });
+      const total = MACHINES.length, staleN = total - fresh, pct = Math.round(fresh / total * 100);
+      const kpi = (cls, n, t, s = '', extra = '') => `<div class="kpi ${cls}"><div class="n">${n}</div><div class="t">${t}</div><div class="s">${s}</div>${extra}</div>`;
+
+      const alerts = MACHINES.filter(m => ['fault', 'critical', 'warning'].includes(levelFor(m.id)))
+        .sort((a, b) => LV_RANK[levelFor(b.id)] - LV_RANK[levelFor(a.id)] || latestOf(b.id).date.localeCompare(latestOf(a.id).date));
+      const recent = [...state.records].sort((a, b) => b.date.localeCompare(a.date) || b.receivedAt - a.receivedAt).slice(0, 15);
+
+      app.innerHTML = `
+        <div class="kpis">
+          ${kpi('cover', `${fresh}<span style="font-size:16px" class="muted">/${total}</span>`, `ตรวจแล้วในรอบ ${state.period} วัน`, `${pct}% ของเครื่องทั้งหมด`, `<div class="prog"><i style="width:${pct}%"></i></div>`)}
+          ${kpi('normal', counts.normal, 'ปกติ', 'สถานะล่าสุด')}
+          ${kpi('warning', counts.warning, 'เฝ้าระวัง', 'สถานะล่าสุด')}
+          ${kpi('critical', counts.critical, 'วิกฤต', 'สถานะล่าสุด')}
+          ${kpi('fault', counts.fault, 'ขัดข้อง (F)', 'สถานะล่าสุด')}
+          ${kpi('standby', counts.standby, 'หยุดรอ (S)', 'สถานะล่าสุด')}
+          ${kpi('stale', staleN, `ค้างตรวจ`, `ยังไม่เคยตรวจ ${counts.none}`)}
+        </div>
+
+        <div class="row">
+          <div class="card">
+            <h2 class="card-title">สถานะตามระบบ <small>จำนวนเครื่อง (สถานะล่าสุด)</small></h2>
+            <div class="chartbox tall"><canvas id="chSys"></canvas></div>
+          </div>
+          <div class="card">
+            <h2 class="card-title">ต้องติดตาม <small>${alerts.length} เครื่อง · แตะเพื่อดูแนวโน้ม</small></h2>
+            <div class="scroll">${alerts.length ? `<table class="rtable"><thead><tr><th>เครื่อง</th><th>สถานะ</th><th>รายการผิดปกติ</th><th>ตรวจเมื่อ</th></tr></thead><tbody>
+              ${alerts.map(m => { const r = latestOf(m.id), lv = r.level; return `<tr class="click" data-m="${esc(m.id)}">
+                <td class="cell-head"><div><b>${esc(m.name)}</b><br><span class="muted" style="font-size:12px">${esc(getSystem(m.systemId).name)}</span></div></td>
+                <td data-lbl="สถานะ"><span class="badge ${lv}">${LV_TH[lv]}</span></td>
+                <td class="cell-full" data-lbl="รายละเอียด"><div>${esc(r.issues || '-')}${r.remark ? `<br><span class="muted">📝 ${esc(r.remark)}</span>` : ''}${r.photos?.length ? `<div class="thumbs">${thumbs(r.photos)}</div>` : ''}</div></td>
+                <td data-lbl="ตรวจเมื่อ"><div>${thDate(r.date)}${r.receivedAt ? ` <span class="num">${thTime(r.receivedAt)}</span>` : ''}<br><span class="muted" style="font-size:11.5px">${esc(r.inspector)} · ${ago(daysAgo(r.date))}</span></div></td></tr>`; }).join('')}
+              </tbody></table>` : `<div class="empty">🎉 ไม่มีเครื่องที่ต้องติดตาม</div>`}</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">แผนผังเครื่องจักร <small>สีตามสถานะล่าสุด · เส้นประจาง = ค้างตรวจ</small></h2>
+          <div class="tabs">${[['all', 'ทั้งหมด'], ...SYSTEMS.map(s => [s.id, s.name])].map(([id, n]) => `<button data-sys="${id}" class="${state.sys === id ? 'on' : ''}">${esc(n)}</button>`).join('')}</div>
+          <div class="tiles">${MACHINES.filter(m => state.sys === 'all' || m.systemId === state.sys).map(m => {
+            const r = latestOf(m.id), lv = levelFor(m.id);
+            return `<div class="tile ${lv} ${isStale(m.id) && r ? 'stale' : ''} ${state.sel === m.id ? 'sel' : ''}" data-m="${esc(m.id)}" title="${esc(m.name)} · ${LV_TH[lv]}${r ? ` · ${thDate(r.date)} ${thTime(r.receivedAt)}` : ''}">
+              <b>${esc(m.name)}</b><span>${r ? `${thDate(r.date)}${r.receivedAt ? ' · ' + thTime(r.receivedAt) : ''}` : 'ยังไม่เคยตรวจ'}</span></div>`; }).join('')}</div>
+          <div class="legend">${['normal', 'warning', 'critical', 'fault', 'standby', 'none'].map(l => `<span><i style="background:${LV_COLOR[l]}"></i>${LV_TH[l]}</span>`).join('')}</div>
+        </div>
+
+        <div id="detail"></div>
+
+        <div class="card">
+          <h2 class="card-title">การตรวจล่าสุด <small>15 รายการ</small></h2>
+          <div class="scroll"><table class="rtable">
+            <thead><tr><th>วันที่ / เวลา</th><th>เครื่อง</th><th>ผู้ตรวจ</th><th>สถานะ</th><th>หมายเหตุ / รายการผิดปกติ</th></tr></thead><tbody>
+            ${recent.map(r => `<tr class="click" data-m="${esc(r.machineId)}">
+              <td data-lbl="วันที่ / เวลา"><div>${thDate(r.date)}${r.receivedAt ? `<br><span class="muted num" style="font-size:11.5px">🕒 ${thTime(r.receivedAt)}</span>` : ''}</div></td>
+              <td class="cell-head"><b>${esc(r.machine)}</b></td>
+              <td data-lbl="ผู้ตรวจ">${esc(r.inspector)}</td>
+              <td data-lbl="สถานะ"><span class="badge ${r.level}">${LV_TH[r.level] || esc(r.level)}</span></td>
+              <td class="cell-full" data-lbl="หมายเหตุ"><div>${esc(r.remark || r.issues || '-')}${r.photos?.length ? `<div class="thumbs">${thumbs(r.photos)}</div>` : ''}</div></td></tr>`).join('') || '<tr><td colspan="5" class="empty">ยังไม่มีข้อมูล</td></tr>'}
+          </tbody></table></div>
+        </div>`;
+
+      drawSystemChart();
+      renderDetail();
+    }
+
+    function drawSystemChart() {
+      const mobile = window.innerWidth < 640;
+      const labels = SYSTEMS.map(s => { const ms = MACHINES.filter(m => m.systemId === s.id); return `${s.name} (${ms.filter(m => !isStale(m.id)).length}/${ms.length})`; });
+      const order = ['normal', 'warning', 'critical', 'fault', 'standby', 'none'];
+      state.charts.sys = new Chart(document.getElementById('chSys'), {
+        type: 'bar',
+        data: { labels, datasets: order.map(l => ({ label: LV_TH[l], backgroundColor: LV_COLOR[l], data: SYSTEMS.map(s => MACHINES.filter(m => m.systemId === s.id && levelFor(m.id) === l).length) })) },
+        options: {
+          indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+          scales: {
+            x: { stacked: true, ticks: { precision: 0, font: { size: mobile ? 10 : 12 } } },
+            y: { stacked: true, ticks: { font: { size: mobile ? 10 : 12 } } }
+          },
+          plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, padding: 10, font: { size: mobile ? 11 : 12 } } } }
+        }
+      });
+    }
+
+    function renderDetail() {
+      const box = document.getElementById('detail'); if (!box) return;
+      if (!state.sel) { box.innerHTML = ''; return; }
+      const m = MACHINES.find(x => x.id === state.sel), sys = getSystem(m.systemId), hist = state.byMachine[m.id] || [], r = latestOf(m.id);
+      box.innerHTML = `<div class="card" id="detailCard">
+        <div class="detail-head">
+          <div>
+            <h3>${esc(m.name)}</h3>
+            <div class="muted" style="font-size:13px">${esc(sys.name)} · โซน ${esc(m.zone)}</div>
+            <div style="margin-top:6px">${r ? `<span class="badge ${r.level}">${LV_TH[r.level]}</span> <span class="muted" style="font-size:12.5px">· ${thDate(r.date)}${r.receivedAt ? ' ' + thTime(r.receivedAt) : ''} (${ago(daysAgo(r.date))}) · ${esc(r.inspector)}</span>` : '<span class="badge none">ยังไม่เคยตรวจ</span>'}</div>
+          </div>
+          <div class="detail-actions">
+            <a class="btn btn-primary btn-sm" href="index.html?m=${encodeURIComponent(m.id)}">📋 ตรวจเครื่องนี้</a>
+            <button class="btn btn-ghost btn-sm" id="btnCloseDetail" type="button">ปิด ✕</button>
+          </div>
+        </div>
+        ${r && (r.issues || r.remark) ? `<div class="issues">${r.issues ? '⚠ ' + esc(r.issues) : ''}${r.remark ? `<br>📝 ${esc(r.remark)}` : ''}</div>` : ''}
+        ${(() => { const withPh = [...hist].reverse().filter(h => h.photos?.length).slice(0, 4); return withPh.length ? `<div class="gallery" style="margin-bottom:14px"><b style="font-size:13px">รูปถ่ายล่าสุด</b><div class="thumbs">${withPh.map(h => thumbs(h.photos, true)).join('')}</div></div>` : ''; })()}
+        <div class="charts">
+          ${sys.trendVib ? `<div class="chart-panel"><b>Vibration (mm/s)</b><div class="chartbox"><canvas id="chVib"></canvas></div></div>` : ''}
+          ${sys.trendTemp ? `<div class="chart-panel"><b>Temperature (°C)</b><div class="chartbox"><canvas id="chTemp"></canvas></div></div>` : ''}
+        </div>
+        ${hist.length ? `<div class="scroll"><table class="rtable"><thead><tr><th>วันที่ / เวลา</th><th>ผู้ตรวจ</th><th>สถานะ</th><th>รายการผิดปกติ</th><th>หมายเหตุ / รูป</th></tr></thead><tbody>
+          ${[...hist].reverse().slice(0, 30).map(h => `<tr>
+            <td class="cell-head"><div><b>${thDate(h.date)}</b>${h.receivedAt ? ` <span class="muted num" style="font-size:12px">🕒 ${thTime(h.receivedAt)}</span>` : ''}</div></td>
+            <td data-lbl="ผู้ตรวจ">${esc(h.inspector)}</td>
+            <td data-lbl="สถานะ"><span class="badge ${h.level}">${LV_TH[h.level] || esc(h.level)}</span></td>
+            <td class="cell-full" data-lbl="รายการผิดปกติ"><div>${esc(h.issues || '-')}</div></td>
+            <td class="cell-full" data-lbl="หมายเหตุ"><div>${esc(h.remark || '-')}${h.photos?.length ? `<div class="thumbs">${thumbs(h.photos)}</div>` : ''}</div></td></tr>`).join('')}
+        </tbody></table></div>` : '<div class="empty">ยังไม่มีประวัติการตรวจของเครื่องนี้</div>'}
+      </div>`;
+      if (sys.trendVib) trendChart('chVib', 'vib', hist, sys, sys.trendVib);
+      if (sys.trendTemp) trendChart('chTemp', 'temp', hist, sys, sys.trendTemp);
+    }
+
+    function trendChart(canvasId, key, hist, sys, cfg) {
+      const pts = hist.filter(h => h.status === 'R');
+      const labels = pts.map(h => thDate(h.date));
+      const palette = ['#2563eb', '#059669', '#d97706', '#9333ea', '#0891b2'];
+      const ds = cfg.keys.map((k, i) => ({
+        label: cfg.labels[i], data: pts.map(h => h.values[k] ?? null), borderColor: palette[i % palette.length], backgroundColor: palette[i % palette.length],
+        tension: .25, spanGaps: true, pointRadius: 3, borderWidth: 2
+      }));
+      const line = (label, v, color) => ({ label, data: pts.map(() => v), borderColor: color, borderDash: [6, 4], pointRadius: 0, borderWidth: 1.5 });
+      if (cfg.warn !== undefined && cfg.warn !== cfg.crit) ds.push(line('เฝ้าระวัง ' + cfg.warn, cfg.warn, '#d97706'));
+      if (cfg.crit !== undefined) ds.push(line('วิกฤต ' + cfg.crit, cfg.crit, '#e11d48'));
+      state.charts[key] = new Chart(document.getElementById(canvasId), {
+        type: 'line', data: { labels, datasets: ds },
+        options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } } }
+      });
+    }
+
+    // ---------- events ----------
+    document.getElementById('app').addEventListener('click', e => {
+      const ph = e.target.closest('[data-photo]');
+      if (ph) {
+        const id = ph.dataset.photo; document.getElementById('lbImg').src = `https://drive.google.com/thumbnail?id=${id}&sz=w1400`;
+        document.getElementById('lbLink').href = `https://drive.google.com/file/d/${id}/view`; document.getElementById('lightbox').style.display = 'flex'; return;
+      }
+      const sysBtn = e.target.closest('[data-sys]');
+      if (sysBtn) { state.sys = sysBtn.dataset.sys; return render(); }
+      if (e.target.closest('#btnCloseDetail')) { state.sel = null; return render(); }
+      const mEl = e.target.closest('[data-m]');
+      if (mEl) { state.sel = mEl.dataset.m; render(); document.getElementById('detailCard')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
+    document.getElementById('lightbox').addEventListener('click', e => { if (e.target.id !== 'lbLink' && e.target.id !== 'lbImg') e.currentTarget.style.display = 'none'; });
+    document.getElementById('selPeriod').addEventListener('change', e => { state.period = +e.target.value; render(); });
+    document.getElementById('btnRefresh').addEventListener('click', load);
+    load();
+    if (!DEMO) setInterval(load, 5 * 60 * 1000);
+  </script>
+</body>
+
+</html>

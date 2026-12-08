@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>ตรวจเช็คเครื่องจักร · Boiler &amp; TG</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    body { padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
+    #queueChip {
+      display: none; background: #f59e0b; color: #111; border: 0; border-radius: 999px;
+      padding: 6px 12px; font-weight: 800; font-size: 12px; white-space: nowrap;
+    }
+
+    main.form-shell {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    /* Desktop 2-column layout; stacks naturally to 1 column on mobile/tablet */
+    .form-layout {
+      display: grid;
+      grid-template-columns: 350px minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+    .form-side {
+      position: sticky;
+      top: 76px;
+      display: grid;
+      gap: 12px;
+    }
+    .form-body {
+      display: grid;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    @media (max-width: 920px) {
+      main.form-shell { padding: 12px; }
+      .form-layout { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+      .form-side { position: static; }
+    }
+
+    .machine-hero {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--line);
+    }
+    .machine-title { font-size: 20px; font-weight: 800; line-height: 1.25; margin: 0; word-break: break-word; }
+    .machine-sub { color: var(--mute); font-size: 13px; margin-top: 2px; }
+    .route-pos {
+      flex-shrink: 0; font-size: 12px; font-weight: 700; color: var(--mute);
+      background: var(--surface-2); border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px;
+    }
+    .route-nav {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .route-nav button {
+      min-height: 38px; padding: 6px 10px; border-radius: 10px;
+      border: 1px solid var(--line-strong); background: var(--surface-2);
+      color: var(--ink); font-size: 12.5px; font-weight: 600;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .route-nav button:hover:not(:disabled) { background: #e2e8f0; }
+    .route-nav button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .grid { display: grid; gap: 10px; }
+    .g1 { grid-template-columns: 1fr; }
+    .g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .g-stack { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+    @media (max-width: 640px) {
+      .g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .g3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .g-stack { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 440px) {
+      .g2.chk-grid { grid-template-columns: 1fr; }
+    }
+
+    input.warn { border-color: var(--warning); background: #fffbeb; color: #92400e; }
+    input.crit { border-color: var(--critical); background: #fff1f2; color: #be123c; }
+    input.missing { border-color: var(--info); background: #eef2ff; }
+    .hint { font-size: 11px; color: #94a3b8; margin-top: 3px; min-height: 14px; }
+    .hint.warn { color: var(--warning); font-weight: 700; }
+    .hint.crit { color: var(--critical); font-weight: 700; }
+
+    /* Operating Status Segmented Buttons */
+    .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .seg button {
+      min-height: 56px; padding: 8px 6px; border-radius: 13px;
+      border: 2px solid var(--line-strong); background: var(--surface);
+      color: var(--mute); font-weight: 700; font-size: 13px; line-height: 1.25;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+      transition: all 0.15s;
+    }
+    .seg button b { font-size: 16px; }
+    .seg button.on[data-st=R] { background: var(--normal); border-color: var(--normal); color: #fff; box-shadow: 0 4px 10px rgba(5, 150, 105, 0.25); }
+    .seg button.on[data-st=S] { background: var(--standby); border-color: var(--standby); color: #fff; }
+    .seg button.on[data-st=F] { background: var(--critical); border-color: var(--critical); color: #fff; box-shadow: 0 4px 10px rgba(225, 29, 72, 0.25); }
+
+    /* Visual Check Cards */
+    .chk {
+      border: 1px solid var(--line); border-radius: 12px; padding: 10px; background: var(--surface-2);
+      display: flex; flex-direction: column; justify-content: space-between; gap: 8px;
+    }
+    .chk span { display: block; font-size: 13px; font-weight: 600; }
+    .chk .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .chk button {
+      min-height: 40px; padding: 8px 6px; border-radius: 10px;
+      border: 1.5px solid var(--line-strong); background: var(--surface);
+      font-size: 12.5px; font-weight: 700; color: var(--mute); transition: all 0.12s;
+    }
+    .chk button.ok.on { background: var(--normal); border-color: var(--normal); color: #fff; }
+    .chk button.bad.on { background: var(--critical); border-color: var(--critical); color: #fff; }
+
+    details > summary {
+      cursor: pointer; font-weight: 700; font-size: 15px; list-style: none;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    details > summary::-webkit-details-marker { display: none; }
+    details > summary::after { content: 'ขยาย ▾'; color: var(--accent); font-size: 13px; font-weight: 700; flex-shrink: 0; }
+    details[open] > summary::after { content: 'ย่อ ▴'; }
+    details[open] > summary { margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .chips button {
+      border: 1px solid var(--line); background: var(--surface-2); color: var(--ink);
+      border-radius: 999px; padding: 6px 12px; font-size: 12.5px; font-weight: 500;
+    }
+    .chips button:hover { background: #e2e8f0; }
+
+    .standby {
+      text-align: center; color: var(--mute); border: 2px dashed #94a3b8;
+      border-radius: var(--radius); padding: 28px 18px; background: #e2e8f0;
+    }
+    .standby b { color: var(--ink); font-size: 16px; display: block; margin-bottom: 4px; }
+
+    /* Photos */
+    .addphoto {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      width: 100%; min-height: 52px;
+      background: #eef2ff; color: #3730a3; border: 2px dashed #a5b4fc;
+      border-radius: 13px; padding: 12px 16px; font-weight: 700; font-size: 14px; cursor: pointer;
+    }
+    .addphoto:hover { background: #e0e7ff; }
+    .addphoto input { display: none; }
+    .photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; margin-top: 12px; }
+    .photos .ph { position: relative; aspect-ratio: 1; border-radius: 12px; overflow: hidden; background: #e2e8f0; border: 1px solid var(--line); }
+    .photos img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .photos .ph button {
+      position: absolute; top: 5px; right: 5px; width: 28px; height: 28px;
+      border: 0; border-radius: 50%; background: rgba(15, 23, 42, 0.82); color: #fff;
+      font-size: 16px; line-height: 1; padding: 0; display: flex; align-items: center; justify-content: center;
+    }
+
+    /* Sticky Bottom Action Bar */
+    .bar {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 25;
+      background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(10px);
+      border-top: 1px solid var(--line);
+      box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.06);
+      padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    }
+    .bar-inner {
+      max-width: 1120px; margin: 0 auto;
+      display: flex; gap: 12px; align-items: center; justify-content: space-between;
+    }
+    .bar .btn-primary { min-width: 160px; font-size: 15px; padding: 12px 24px; }
+    @media (max-width: 480px) {
+      .bar { padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); }
+      .bar .btn-primary { flex: 1; min-width: 0; }
+    }
+
+    /* Result Modal */
+    .overlay {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65); backdrop-filter: blur(4px);
+      display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 40;
+    }
+    .overlay .box {
+      background: #fff; border-radius: 22px; padding: 24px; max-width: 420px; width: 100%;
+      text-align: center; box-shadow: var(--shadow-lg);
+    }
+    .overlay .big { font-size: 48px; line-height: 1; }
+    .overlay .stack { display: grid; gap: 8px; margin-top: 18px; }
+    .issues { text-align: left; font-size: 13px; background: #fff7ed; border: 1px solid #fed7aa; border-radius: 12px; padding: 10px 12px; margin-top: 12px; }
+  </style>
+</head>
+
+<body>
+  <header class="topbar">
+    <div class="topbar-inner narrow">
+      <div class="brand">
+        <div class="brand-icon">⚙️</div>
+        <div class="brand-text">
+          <h1>ตรวจเช็คเครื่องจักร Boiler &amp; TG</h1>
+          <small>สแกน QR → กรอกค่า → บันทึกลง Google Sheet</small>
+        </div>
+      </div>
+      <div class="top-actions">
+        <nav class="nav-pills" aria-label="เมนูหลัก">
+          <a href="index.html" class="active">📋 ฟอร์มตรวจ</a>
+          <a href="dashboard.html">📊 Dashboard</a>
+        </nav>
+        <button id="queueChip" type="button"></button>
+      </div>
+    </div>
+  </header>
+
+  <main id="app" class="form-shell"></main>
+
+  <script src="config.js"></script>
+  <script src="systems.js"></script>
+  <script src="machines.js"></script>
+  <script>
+    // ---------- helpers ----------
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+    const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'id-' + Date.now() + '-' + Math.random().toString(16).slice(2));
+    const getSystem = id => SYSTEMS.find(s => s.id === id);
+    const fieldsOf = sys => sys.groups.flatMap(g => g.fields);
+    const LEVEL_TH = { normal: 'ปกติ', warning: 'เฝ้าระวัง', critical: 'วิกฤต', standby: 'หยุดรอ (S)', fault: 'ขัดข้อง (F)' };
+    const QKEY = 'mi_queue_v1', INSP_KEY = 'mi_inspector_v1';
+
+    function evaluateField(f, val) {
+      if (val === '' || val == null) return { level: 'empty', reason: '' };
+      if (f.type === 'check') return val === 'x' ? { level: 'critical', reason: f.badLabel || 'ผิดปกติ' } : { level: 'normal', reason: '' };
+      const n = parseFloat(val);
+      if (isNaN(n)) return { level: 'empty', reason: '' };
+      const u = f.unit ? ' ' + f.unit : '';
+      if (f.critGt !== undefined && n > f.critGt) return { level: 'critical', reason: `>${f.critGt}${u}` };
+      if (f.warnGt !== undefined && n > f.warnGt) return { level: 'warning', reason: `>${f.warnGt}${u}` };
+      if (f.critLt !== undefined && n < f.critLt) return { level: 'critical', reason: `<${f.critLt}${u}` };
+      if (f.warnLt !== undefined && n < f.warnLt) return { level: 'warning', reason: `<${f.warnLt}${u}` };
+      return { level: 'normal', reason: '' };
+    }
+
+    function evaluateRecord(sys, status, values, remark) {
+      if (status === 'S') return { level: 'standby', issues: [] };
+      if (status === 'F') return { level: 'fault', issues: [{ label: 'สถานะ Fault (F)', value: remark || 'เครื่องจักรขัดข้อง', reason: 'Fault', severity: 'critical' }] };
+      let worst = 'normal'; const issues = [];
+      fieldsOf(sys).forEach(f => {
+        const r = evaluateField(f, values[f.key]);
+        if (r.level === 'critical' || r.level === 'warning') {
+          issues.push({ label: f.short || f.label, value: f.type === 'check' ? (f.badLabel || 'ผิดปกติ') : `${values[f.key]}${f.unit ? ' ' + f.unit : ''}`, reason: r.reason, severity: r.level });
+          if (r.level === 'critical') worst = 'critical'; else if (worst !== 'critical') worst = 'warning';
+        }
+      });
+      return { level: worst, issues };
+    }
+
+    // ---------- state ----------
+    const params = new URLSearchParams(location.search);
+    const requestedId = params.get('m');
+    const found = MACHINES.find(m => m.id === requestedId);
+    const state = {
+      machineId: (found || MACHINES[0]).id,
+      notFound: !!requestedId && !found,
+      status: 'R', values: {}, remark: '', date: todayStr(),
+      inspector: localStorage.getItem(INSP_KEY) || '', customInspector: false,
+      showMissing: false, sending: false, result: null, error: ''
+    };
+    const curMachine = () => MACHINES.find(m => m.id === state.machineId);
+    const curSystem = () => getSystem(curMachine().systemId);
+
+    function resetForm(keepDate = true) {
+      state.status = 'R'; state.remark = ''; state.showMissing = false; state.error = '';
+      if (!keepDate) state.date = todayStr();
+      state.values = {}; state.photos = []; state.photoBusy = false;
+      fieldsOf(curSystem()).forEach(f => { state.values[f.key] = f.type === 'check' ? '/' : ''; });
+    }
+    resetForm();
+
+    function setMachine(id) {
+      state.machineId = id; state.notFound = false; resetForm();
+      history.replaceState(null, '', `?m=${encodeURIComponent(id)}`);
+      render(); window.scrollTo(0, 0);
+    }
+
+    // ---------- render ----------
+    function renderField(f) {
+      if (f.type === 'check') {
+        const ok = state.values[f.key] !== 'x';
+        return `<div class="chk"><span>${esc(f.label)}</span><div class="pair">
+          <button type="button" class="ok ${ok ? 'on' : ''}" data-chk="${f.key}" data-v="/">${esc(f.okLabel || 'ปกติ (/)')}</button>
+          <button type="button" class="bad ${!ok ? 'on' : ''}" data-chk="${f.key}" data-v="x">${esc(f.badLabel || 'ผิดปกติ (x)')}</button></div></div>`;
+      }
+      const v = state.values[f.key];
+      const lv = evaluateField(f, v).level;
+      const missing = state.showMissing && v === '';
+      const hint = [f.warnGt !== undefined && `เฝ้าระวัง >${f.warnGt}`, f.critGt !== undefined && `วิกฤต >${f.critGt}`, f.warnLt !== undefined && `ต่ำกว่า <${f.warnLt}`].filter(Boolean).join(' • ');
+      return `<div><label class="lbl">${esc(f.label)}</label>
+        <input type="number" step="0.01" inputmode="decimal" placeholder="0.00" data-num="${f.key}" value="${esc(v)}" class="${lv === 'critical' ? 'crit' : lv === 'warning' ? 'warn' : ''} ${missing ? 'missing' : ''}">
+        <div class="hint ${lv === 'critical' ? 'crit' : lv === 'warning' ? 'warn' : ''}" data-hint="${f.key}">${esc(hint)}</div></div>`;
+    }
+
+    function renderGroup(g) {
+      const isCheck = g.type === 'check';
+      const colsCls = g.cols >= 4 ? 'g4' : g.cols === 3 ? 'g3' : 'g2';
+      const body = `<div class="grid ${colsCls} ${isCheck ? 'chk-grid' : ''}">${g.fields.map(renderField).join('')}</div>`;
+      if (g.collapsible) return `<div class="card"><details><summary>${esc(g.title)}</summary>${body}</details></div>`;
+      return `<div class="card"><h3 class="card-title">${esc(g.title)}</h3>${body}</div>`;
+    }
+
+    function render() {
+      const m = curMachine(), sys = curSystem();
+      const sysMachines = MACHINES.filter(x => x.systemId === sys.id);
+      const idx = sysMachines.findIndex(x => x.id === m.id);
+      const prevM = sysMachines[idx - 1], nextM = sysMachines[idx + 1];
+      const isCustom = state.customInspector || (state.inspector && !CONFIG.INSPECTORS.includes(state.inspector));
+      const configured = !!CONFIG.APPS_SCRIPT_URL;
+      const missingNow = state.status === 'R' ? numericMissing(sys) : [];
+
+      document.getElementById('app').innerHTML = `
+        ${!configured ? `<div class="banner err">ยังไม่ได้ตั้งค่า <b>APPS_SCRIPT_URL</b> ใน config.js — ส่งข้อมูลเข้า Sheet ไม่ได้</div>` : ''}
+        ${state.notFound ? `<div class="banner err">ไม่พบเครื่องจักรจาก QR นี้ (m=${esc(requestedId)}) กรุณาเลือกเครื่องด้านล่าง</div>` : ''}
+
+        <div class="form-layout">
+          <aside class="form-side">
+            <div class="card">
+              <div class="machine-hero">
+                <div style="min-width:0">
+                  <div class="machine-title">${esc(m.name)}</div>
+                  <div class="machine-sub">${esc(sys.name)} · โซน ${esc(m.zone)}</div>
+                </div>
+                <span class="route-pos num">${idx + 1}/${sysMachines.length}</span>
+              </div>
+              <div class="grid g1">
+                <div><label class="lbl">ระบบ (System)</label><select id="selSys">${SYSTEMS.map(s => `<option value="${s.id}" ${s.id === sys.id ? 'selected' : ''}>${esc(s.name)} — ${esc(s.thaiName)}</option>`).join('')}</select></div>
+                <div><label class="lbl">เครื่องจักร (Machine)</label><select id="selMachine">${sysMachines.map(x => `<option value="${esc(x.id)}" ${x.id === m.id ? 'selected' : ''}>${esc(x.zone)} · ${esc(x.name)}</option>`).join('')}</select></div>
+              </div>
+              <div class="route-nav">
+                <button type="button" ${prevM ? `data-goto="${esc(prevM.id)}"` : 'disabled'}>‹ ${prevM ? esc(prevM.name) : 'ก่อนหน้า'}</button>
+                <button type="button" ${nextM ? `data-goto="${esc(nextM.id)}"` : 'disabled'}>${nextM ? esc(nextM.name) : 'ถัดไป'} ›</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="grid g-stack">
+                <div><label class="lbl">วันที่ตรวจ</label><input type="date" id="inpDate" value="${state.date}"></div>
+                <div><label class="lbl">ผู้ตรวจ</label>
+                  <select id="selInsp"><option value="">— เลือกผู้ตรวจ —</option>
+                    ${CONFIG.INSPECTORS.map(n => `<option ${state.inspector === n && !isCustom ? 'selected' : ''}>${esc(n)}</option>`).join('')}
+                    <option value="__custom" ${isCustom ? 'selected' : ''}>+ พิมพ์ชื่อเอง</option></select>
+                  ${isCustom ? `<input type="text" id="inpInspCustom" placeholder="ระบุชื่อ" value="${esc(state.inspector)}" style="margin-top:6px">` : ''}
+                </div>
+              </div>
+              <label class="lbl" style="margin-top:12px">สถานะเดินเครื่อง (Status)</label>
+              <div class="seg">
+                <button type="button" data-st="R" class="${state.status === 'R' ? 'on' : ''}"><b>R</b><span>เดินเครื่อง</span></button>
+                <button type="button" data-st="S" class="${state.status === 'S' ? 'on' : ''}"><b>S</b><span>หยุดรอ</span></button>
+                <button type="button" data-st="F" class="${state.status === 'F' ? 'on' : ''}"><b>F</b><span>ขัดข้อง</span></button>
+              </div>
+            </div>
+          </aside>
+
+          <section class="form-body">
+            ${state.status === 'R' ? sys.groups.map(renderGroup).join('') : state.status === 'S'
+              ? `<div class="standby"><b>เครื่องหยุดรอ (Standby)</b>บันทึกสถานะ S ได้ทันทีโดยไม่ต้องกรอกค่าตัวเลข</div>` : ''}
+
+            ${state.showMissing && missingNow.length ? `<div class="banner info">ยังไม่ได้กรอก <b>${missingNow.length} ช่อง</b> (ไฮไลต์สีม่วง)<br><button type="button" class="btn btn-primary btn-sm" id="btnForce">ส่งเลย (ข้ามช่องว่าง)</button></div>` : ''}
+
+            <div class="card">
+              <label class="lbl">หมายเหตุ / การแก้ไข ${state.status === 'F' ? '<b style="color:#e11d48">* จำเป็นสำหรับสถานะ F</b>' : ''}</label>
+              <textarea id="inpRemark" rows="2" placeholder="รายละเอียดอาการผิดปกติ หรือการแก้ไข...">${esc(state.remark)}</textarea>
+              <div class="chips">${CONFIG.QUICK_REMARKS.map(t => `<button type="button" data-tag="${esc(t)}">+ ${esc(t)}</button>`).join('')}</div>
+            </div>
+
+            <div class="card">
+              <h3 class="card-title">รูปถ่ายประกอบ <small>สูงสุด ${MAX_PHOTOS} รูป (ถ้ามี)</small></h3>
+              ${state.photos.length < MAX_PHOTOS ? `<label class="addphoto">${state.photoBusy ? 'กำลังประมวลผลรูป…' : '📷 ถ่ายรูป / เลือกรูปจากเครื่อง'}<input type="file" id="inpPhoto" accept="image/*" multiple></label>` : ''}
+              ${state.photos.length ? `<div class="photos">${state.photos.map((src, i) => `<div class="ph"><img src="${src}" alt="รูปที่ ${i + 1}"><button type="button" data-delphoto="${i}" aria-label="ลบรูป">×</button></div>`).join('')}</div>` : ''}
+            </div>
+
+            ${state.error ? `<div class="banner err">${esc(state.error)}</div>` : ''}
+          </section>
+        </div>
+
+        <div class="bar">
+          <div class="bar-inner">
+            <div id="liveBadge"></div>
+            <button class="btn btn-primary" id="btnSubmit" ${state.sending ? 'disabled' : ''}>${state.sending ? 'กำลังส่ง…' : 'บันทึกผลตรวจ'}</button>
+          </div>
+        </div>
+        ${state.result ? renderResult() : ''}`;
+      updateBadge();
+      renderQueueChip();
+    }
+
+    function renderResult() {
+      const r = state.result, sys = getSystem(r.payload.systemId);
+      const list = MACHINES.filter(x => x.systemId === sys.id);
+      const idx = list.findIndex(x => x.id === r.payload.machineId);
+      const next = list[idx + 1];
+      return `<div class="overlay"><div class="box">
+        <div class="big">${r.queued ? '📥' : '✅'}</div>
+        <h2 style="margin:10px 0 4px;font-size:20px">${r.queued ? 'บันทึกในเครื่องแล้ว' : 'ส่งข้อมูลสำเร็จ'}</h2>
+        <div class="muted" style="font-size:13px">${esc(r.payload.machine)} · ${esc(r.payload.date)}${r.payload.photos.length ? ` · 📷 ${r.payload.photos.length} รูป` : ''}</div>
+        ${r.queued ? `<div style="font-size:13px;margin-top:8px">${esc(r.reason || 'ไม่มีสัญญาณ/ส่งไม่ได้')} — เก็บไว้ในเครื่องแล้ว จะส่งอัตโนมัติเมื่อพร้อม (หรือกดปุ่มสีเหลืองด้านบน)</div>` : ''}
+        <div style="margin-top:12px"><span class="badge ${r.payload.level}">${LEVEL_TH[r.payload.level]}</span></div>
+        ${r.payload.issues.length ? `<div class="issues"><b>รายการผิดปกติ</b><br>${r.payload.issues.map(i => `• ${esc(i.label)}: ${esc(i.value)} (${esc(i.reason)})`).join('<br>')}</div>` : ''}
+        <div class="stack">
+          ${next ? `<button class="btn btn-primary" id="btnNext" data-id="${esc(next.id)}">ตรวจเครื่องถัดไป: ${esc(next.name)}</button>` : ''}
+          <button class="btn btn-ghost" id="btnClose">ปิด</button>
+        </div></div></div>`;
+    }
+
+    function updateBadge() {
+      const el = document.getElementById('liveBadge'); if (!el) return;
+      const ev = evaluateRecord(curSystem(), state.status, state.values, state.remark);
+      el.innerHTML = `<span class="badge ${ev.level}">${LEVEL_TH[ev.level]}${ev.issues.length && state.status === 'R' ? ' · ' + ev.issues.length + ' รายการ' : ''}</span>`;
+    }
+
+    function numericMissing(sys) {
+      return fieldsOf(sys).filter(f => f.type !== 'check' && state.values[f.key] === '');
+    }
+
+    // ---------- events (delegated) ----------
+    const app = document.getElementById('app');
+    app.addEventListener('click', e => {
+      const t = e.target.closest('button'); if (!t) return;
+      if (t.dataset.delphoto !== undefined) { state.photos.splice(+t.dataset.delphoto, 1); render(); }
+      else if (t.dataset.goto) setMachine(t.dataset.goto);
+      else if (t.dataset.st) { state.status = t.dataset.st; state.showMissing = false; render(); }
+      else if (t.dataset.chk) { state.values[t.dataset.chk] = t.dataset.v; render(); }
+      else if (t.dataset.tag) { state.remark = (state.remark ? state.remark.trim() + ', ' : '') + t.dataset.tag; document.getElementById('inpRemark').value = state.remark; updateBadge(); }
+      else if (t.id === 'btnSubmit') submit(false);
+      else if (t.id === 'btnForce') submit(true);
+      else if (t.id === 'btnNext') setMachine(t.dataset.id);
+      else if (t.id === 'btnClose') { state.result = null; render(); }
+    });
+    app.addEventListener('change', e => {
+      const t = e.target;
+      if (t.id === 'selSys') { const first = MACHINES.find(m => m.systemId === t.value); setMachine(first.id); }
+      else if (t.id === 'selMachine') setMachine(t.value);
+      else if (t.id === 'inpPhoto') addPhotos(t.files);
+      else if (t.id === 'inpDate') state.date = t.value;
+      else if (t.id === 'selInsp') {
+        if (t.value === '__custom') { state.customInspector = true; state.inspector = ''; }
+        else { state.customInspector = false; state.inspector = t.value; localStorage.setItem(INSP_KEY, t.value); }
+        render();
+      }
+    });
+    app.addEventListener('input', e => {
+      const t = e.target;
+      if (t.dataset.num) {
+        const sys = curSystem(), f = fieldsOf(sys).find(x => x.key === t.dataset.num);
+        state.values[f.key] = t.value;
+        const lv = evaluateField(f, t.value).level;
+        t.classList.remove('warn', 'crit', 'missing');
+        if (lv === 'critical') t.classList.add('crit'); else if (lv === 'warning') t.classList.add('warn');
+        const h = app.querySelector(`[data-hint="${f.key}"]`);
+        if (h) h.className = 'hint ' + (lv === 'critical' ? 'crit' : lv === 'warning' ? 'warn' : '');
+        updateBadge();
+      } else if (t.id === 'inpRemark') { state.remark = t.value; updateBadge(); }
+      else if (t.id === 'inpInspCustom') { state.inspector = t.value; localStorage.setItem(INSP_KEY, t.value); }
+    });
+
+    // ---------- submit / offline queue ----------
+    const loadQueue = () => { try { return JSON.parse(localStorage.getItem(QKEY) || '[]'); } catch { return []; } };
+    const saveQueue = q => { try { localStorage.setItem(QKEY, JSON.stringify(q)); return true; } catch { return false; } };
+
+    // ---------- photos: resize + compress on the phone before upload ----------
+    const MAX_PHOTOS = 4, PHOTO_MAX_SIDE = 1024, PHOTO_QUALITY = 0.65;
+    function compressImage(file) {
+      return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(file), img = new Image();
+        img.onload = () => {
+          const k = Math.min(1, PHOTO_MAX_SIDE / Math.max(img.width, img.height));
+          const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          URL.revokeObjectURL(url); resolve(c.toDataURL('image/jpeg', PHOTO_QUALITY));
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('อ่านรูปไม่ได้')); };
+        img.src = url;
+      });
+    }
+    async function addPhotos(files) {
+      const list = [...files].slice(0, MAX_PHOTOS - state.photos.length); if (!list.length) return;
+      state.photoBusy = true; state.error = ''; render();
+      for (const f of list) {
+        try { state.photos.push(await compressImage(f)); } catch (e) { state.error = e.message; }
+      }
+      state.photoBusy = false; render();
+    }
+
+    function renderQueueChip() {
+      const chip = document.getElementById('queueChip'), n = loadQueue().length;
+      chip.style.display = n ? 'inline-block' : 'none';
+      chip.textContent = `รอส่ง ${n} ↻`;
+    }
+    document.getElementById('queueChip').addEventListener('click', () => flushQueue(true));
+
+    async function postPayload(p) {
+      const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 60000);
+      try {
+        // text/plain avoids a CORS preflight, which Apps Script does not support
+        const res = await fetch(CONFIG.APPS_SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(p), signal: ctl.signal });
+        let j; try { j = await res.json(); } catch { throw new Error('เซิร์ฟเวอร์ตอบกลับไม่ถูกต้อง — ตรวจสอบว่า Deploy เป็น Web app / Access: Anyone'); }
+        return j;
+      } finally { clearTimeout(to); }
+    }
+    const isNetworkError = e => e && (e.name === 'AbortError' || e instanceof TypeError);
+
+    function networkReason(e) {
+      if (!navigator.onLine) return 'ไม่มีสัญญาณอินเทอร์เน็ต';
+      if (e && e.name === 'AbortError') return 'ส่งข้อมูลเกินเวลา (Timeout 60 วิ) — ลองลดจำนวนรูปหรือตรวจสัญญาณ';
+      return 'เชื่อมต่อ Apps Script ไม่ได้ (' + (e?.message || 'Failed to fetch') + ') — ตรวจว่า Deploy แบบ Access: Anyone และ Authorize สิทธิ์ Drive แล้ว';
+    }
+
+    async function flushQueue(manual) {
+      if (!CONFIG.APPS_SCRIPT_URL) return;
+      let q = loadQueue(), sent = 0;
+      if (manual) { state.error = ''; render(); }
+      while (q.length) {
+        try {
+          const j = await postPayload(q[0]);
+          if (!j.ok) { if (manual) { state.error = 'ส่งคิวไม่สำเร็จ: ' + j.error; render(); } break; }
+          q.shift(); saveQueue(q); sent++;
+        } catch (e) {
+          if (manual) { state.error = 'ส่งคิวไม่สำเร็จ: ' + (isNetworkError(e) ? networkReason(e) : e.message); render(); }
+          break;
+        }
+      }
+      renderQueueChip();
+      if (manual && sent && !q.length) { state.error = ''; render(); }
+    }
+
+    function buildPayload() {
+      const m = curMachine(), sys = curSystem();
+      const ev = evaluateRecord(sys, state.status, state.values, state.remark);
+      const values = {}, readings = [];
+      if (state.status === 'R') {
+        fieldsOf(sys).forEach(f => {
+          const v = state.values[f.key]; if (v === '' || v == null) return;
+          const lv = evaluateField(f, v).level;
+          values[f.key] = f.type === 'check' ? v : parseFloat(v);
+          readings.push({ key: f.key, label: f.label, value: f.type === 'check' ? (v === 'x' ? 'NG' : 'OK') : parseFloat(v), unit: f.unit || '', level: lv });
+        });
+      }
+      return {
+        token: CONFIG.TOKEN, id: uuid(), date: state.date, systemId: sys.id, system: sys.name, zone: m.zone, machine: m.name, machineId: m.id,
+        inspector: state.inspector.trim(), status: state.status, level: ev.level, issues: ev.issues, remark: state.remark.trim(), values, readings,
+        photos: state.photos.map(src => ({ mime: 'image/jpeg', data: src.split(',')[1] }))
+      };
+    }
+
+    async function submit(force) {
+      state.error = '';
+      const sys = curSystem();
+      if (!CONFIG.APPS_SCRIPT_URL) { state.error = 'ยังไม่ได้ตั้งค่า APPS_SCRIPT_URL ใน config.js'; return render(); }
+      if (!state.inspector.trim()) { state.error = 'กรุณาเลือกผู้ตรวจ'; render(); return window.scrollTo(0, 0); }
+      if (!state.date) { state.error = 'กรุณาเลือกวันที่'; return render(); }
+      if (state.status === 'F' && !state.remark.trim()) { state.error = 'สถานะ F ต้องระบุหมายเหตุ'; render(); return document.getElementById('inpRemark').focus(); }
+      if (state.status === 'R' && !force && numericMissing(sys).length) {
+        state.showMissing = true; render();
+        const first = app.querySelector('input.missing'); if (first) first.scrollIntoView({ block: 'center' }); return;
+      }
+      const payload = buildPayload();
+      state.sending = true; render();
+      try {
+        const j = await postPayload(payload);
+        if (!j.ok) throw new Error(j.error || 'unknown error');
+        state.result = { payload, queued: false };
+      } catch (e) {
+        if (isNetworkError(e)) {
+          const q = loadQueue(); q.push(payload);
+          if (saveQueue(q)) state.result = { payload, queued: true, reason: networkReason(e) };
+          else state.error = 'ส่งไม่ได้ (' + networkReason(e) + ') และพื้นที่เก็บในเครื่องเต็ม — ลองลบรูปออกแล้วบันทึกใหม่';
+        } else { state.error = 'ส่งไม่สำเร็จ: ' + e.message; }
+      }
+      state.sending = false;
+      if (state.result) { const keep = state.result; resetForm(); state.result = keep; }
+      render();
+    }
+
+    window.addEventListener('online', () => flushQueue(false));
+    render();
+    flushQueue(false);
+  </script>
+</body>
+
+</html>
