@@ -193,15 +193,47 @@
       background: #fff7ed; border: 1px solid #fed7aa; border-radius: 12px;
       padding: 10px 12px; font-size: 13px; margin-bottom: 12px;
     }
-    .charts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; margin-bottom: 14px; }
-    @media (max-width: 900px) { .charts { grid-template-columns: minmax(0, 1fr); } }
-    .chart-panel { background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
-    .chart-panel b { display: block; font-size: 13px; margin-bottom: 8px; }
+    .chart-panel { background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 14px; }
+    .chart-bar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 8px 12px; margin-bottom: 10px;
+    }
+    .chart-views { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chart-views button {
+      border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink);
+      border-radius: 999px; padding: 6px 12px; font-size: 12.5px; font-weight: 600;
+      white-space: nowrap; flex-shrink: 0; transition: all 0.12s;
+    }
+    .chart-views button:hover { background: #e2e8f0; }
+    .chart-views button.on { background: var(--brand); color: #fff; border-color: var(--brand); }
+    .chart-ranges {
+      display: inline-flex; background: var(--surface); border: 1px solid var(--line-strong);
+      border-radius: 10px; padding: 2px; gap: 2px; flex-shrink: 0;
+    }
+    .chart-ranges button {
+      border: 0; background: transparent; color: var(--mute); border-radius: 8px;
+      padding: 5px 9px; font-size: 11.5px; font-weight: 700; white-space: nowrap;
+    }
+    .chart-ranges button.on { background: var(--accent); color: #fff; }
+    .chart-sub {
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px;
+      font-size: 11.5px; color: var(--mute); margin-bottom: 8px;
+    }
     .chartbox { position: relative; height: 250px; }
     .chartbox.tall { height: 320px; }
+    .chartbox.single { height: 320px; }
     @media (max-width: 640px) {
+      .chart-panel { padding: 11px; }
+      .chart-views {
+        flex-wrap: nowrap; overflow-x: auto; width: 100%; padding-bottom: 3px;
+        -webkit-overflow-scrolling: touch; scrollbar-width: none;
+      }
+      .chart-views::-webkit-scrollbar { display: none; }
+      .chart-ranges { width: 100%; }
+      .chart-ranges button { flex: 1; padding: 6px 4px; }
       .chartbox { height: 215px; }
       .chartbox.tall { height: 270px; }
+      .chartbox.single { height: 255px; }
     }
 
     /* Photos & Lightbox */
@@ -395,7 +427,9 @@
     const parseYmd = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
     const daysAgo = s => Math.round((parseYmd(ymd(new Date())) - parseYmd(s)) / 86400000);
     const thDate = s => { const d = parseYmd(s); return d.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' }); };
+    const thShortDate = s => { const d = parseYmd(s); return d.toLocaleDateString('th-TH', { day: 'numeric', month: 'short' }); };
     const thTime = ms => ms ? new Date(ms).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + ' น.' : '';
+    const thHHMM = ms => ms ? new Date(ms).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) : '';
     const ago = n => n <= 0 ? 'วันนี้' : n + ' วันที่แล้ว';
     const driveId = url => (String(url).match(/\/d\/([\w-]+)/) || [])[1];
     const thumbs = (urls, big) => (urls || []).map(driveId).filter(Boolean).map(id =>
@@ -403,7 +437,7 @@
 
     const params = new URLSearchParams(location.search);
     const DEMO = params.get('demo') === '1' || !CONFIG.APPS_SCRIPT_URL;
-    const state = { period: 7, sys: 'all', sel: null, records: [], latest: {}, byMachine: {}, charts: {}, error: '' };
+    const state = { period: 7, sys: 'all', sel: null, chartView: null, chartRange: 'all', records: [], latest: {}, byMachine: {}, charts: {}, error: '' };
 
     // ---------- weekly schedule (ฤดูหีบ 2569/70) ----------
     const SHIFTS = [
@@ -693,10 +727,93 @@
       });
     }
 
+    const CHART_RANGES = [
+      { id: '24h', label: '24 ชม.', ms: 24 * 3600000 },
+      { id: '3d', label: '3 วัน', ms: 3 * 86400000 },
+      { id: '7d', label: '7 วัน', ms: 7 * 86400000 },
+      { id: '30d', label: '30 วัน', ms: 30 * 86400000 },
+      { id: 'all', label: 'ทั้งหมด', ms: 0 }
+    ];
+
+    function buildChartViews(sys, pts) {
+      const views = [];
+      const allNum = fieldsOf(sys).filter(f => f.type !== 'check');
+      const byUnit = u => allNum.filter(f => f.unit === u);
+
+      sys.groups.forEach(g => {
+        const nums = g.fields.filter(f => f.type !== 'check');
+        if (!nums.length) return;
+        const vib = nums.filter(f => f.unit === 'mm/s');
+        const temp = nums.filter(f => f.unit === '°C');
+        const pct = nums.filter(f => f.unit === '%');
+        const bar = nums.filter(f => f.unit === 'bar');
+        const cleanTitle = g.title.replace(/\s*&.*$/, '').replace(/\s*\([^)]*\)/g, '').trim();
+
+        if (vib.length && temp.length) {
+          if (sys.id === 'cooling') {
+            views.push({ id: 'vib', label: 'Vibration Motor (mm/s)', fields: vib });
+            views.push({ id: 'temp', label: 'Temperature (°C)', fields: temp });
+          } else {
+            views.push({ id: g.id, label: cleanTitle, fields: [...vib, ...temp], dual: true });
+          }
+          if (pct.length) views.push({ id: g.id + '_pct', label: pct.length === 1 ? pct[0].label : 'สารหล่อลื่น / น้ำมัน (%)', fields: pct });
+          return;
+        }
+
+        const buckets = [
+          { u: 'mm/s', list: vib, lbl: 'Vibration (mm/s)' },
+          { u: '°C', list: temp, lbl: 'อุณหภูมิ (°C)' },
+          { u: 'bar', list: bar, lbl: 'แรงดัน (bar)' },
+          { u: '%', list: pct, lbl: pct.length === 1 ? pct[0].label : 'ระดับน้ำมัน / หล่อลื่น (%)' }
+        ].filter(b => b.list.length);
+
+        if (buckets.length === 1) {
+          let flds = buckets[0].list;
+          if (flds.length > 8 && pts.length) {
+            const withData = flds.filter(f => pts.some(h => h.values[f.key] != null && h.values[f.key] !== ''));
+            if (withData.length) flds = withData;
+          }
+          views.push({ id: g.id, label: cleanTitle || buckets[0].lbl, fields: flds });
+        } else {
+          buckets.forEach(b => views.push({ id: g.id + '_' + b.u, label: b.lbl, fields: b.list }));
+        }
+      });
+
+      const allVib = byUnit('mm/s');
+      if (allVib.length && views.filter(v => v.fields.some(f => f.unit === 'mm/s')).length > 1) {
+        views.push({ id: '__all_vib', label: 'Vibration ทั้งหมด', fields: allVib });
+      }
+      const allTemp = byUnit('°C');
+      if (allTemp.length && views.filter(v => v.fields.some(f => f.unit === '°C')).length > 1) {
+        let flds = allTemp;
+        if (flds.length > 8 && pts.length) {
+          const withData = flds.filter(f => pts.some(h => h.values[f.key] != null && h.values[f.key] !== ''));
+          if (withData.length) flds = withData;
+        }
+        views.push({ id: '__all_temp', label: 'Temp ทั้งหมด', fields: flds });
+      }
+      return views;
+    }
+
+    function filterByRange(hist) {
+      const cfg = CHART_RANGES.find(r => r.id === state.chartRange);
+      if (!cfg || !cfg.ms) return hist;
+      const cut = Date.now() - cfg.ms;
+      return hist.filter(h => (h.receivedAt || parseYmd(h.date).getTime()) >= cut);
+    }
+
     function renderDetail() {
+      if (state.charts.detail) { state.charts.detail.destroy(); delete state.charts.detail; }
       const box = document.getElementById('detail'); if (!box) return;
       if (!state.sel) { box.innerHTML = ''; return; }
-      const m = MACHINES.find(x => x.id === state.sel), sys = getSystem(m.systemId), hist = state.byMachine[m.id] || [], r = latestOf(m.id);
+      const m = MACHINES.find(x => x.id === state.sel), sys = getSystem(m.systemId);
+      const allHist = state.byMachine[m.id] || [], r = latestOf(m.id);
+      const hist = filterByRange(allHist);
+      const pts = hist.filter(h => h.status === 'R');
+      const views = buildChartViews(sys, pts);
+      const activeView = views.find(v => v.id === state.chartView) || views[0];
+      if (activeView) state.chartView = activeView.id;
+
       box.innerHTML = `<div class="card" id="detailCard">
         <div class="detail-head">
           <div>
@@ -710,38 +827,118 @@
           </div>
         </div>
         ${r && (r.issues || r.remark) ? `<div class="issues">${r.issues ? '⚠ ' + esc(r.issues) : ''}${r.remark ? `<br>📝 ${esc(r.remark)}` : ''}</div>` : ''}
-        ${(() => { const withPh = [...hist].reverse().filter(h => h.photos?.length).slice(0, 4); return withPh.length ? `<div class="gallery" style="margin-bottom:14px"><b style="font-size:13px">รูปถ่ายล่าสุด</b><div class="thumbs">${withPh.map(h => thumbs(h.photos, true)).join('')}</div></div>` : ''; })()}
-        <div class="charts">
-          ${sys.trendVib ? `<div class="chart-panel"><b>Vibration (mm/s)</b><div class="chartbox"><canvas id="chVib"></canvas></div></div>` : ''}
-          ${sys.trendTemp ? `<div class="chart-panel"><b>Temperature (°C)</b><div class="chartbox"><canvas id="chTemp"></canvas></div></div>` : ''}
-        </div>
+        ${(() => { const withPh = [...allHist].reverse().filter(h => h.photos?.length).slice(0, 4); return withPh.length ? `<div class="gallery" style="margin-bottom:14px"><b style="font-size:13px">รูปถ่ายล่าสุด</b><div class="thumbs">${withPh.map(h => thumbs(h.photos, true)).join('')}</div></div>` : ''; })()}
+        ${views.length ? `<div class="chart-panel">
+          <div class="chart-bar">
+            <div class="chart-views">${views.map(v => `<button type="button" data-cview="${esc(v.id)}" class="${v.id === activeView.id ? 'on' : ''}">${esc(v.label)}</button>`).join('')}</div>
+            <div class="chart-ranges">${CHART_RANGES.map(rg => `<button type="button" data-crange="${rg.id}" class="${rg.id === state.chartRange ? 'on' : ''}">${rg.label}</button>`).join('')}</div>
+          </div>
+          <div class="chart-sub">
+            <span><b>${esc(activeView.label)}</b> · ${pts.length} จุดตรวจ${activeView.dual ? ' (แกนซ้าย mm/s · แกนขวา °C)' : ''}</span>
+            <span>แตะชื่อเส้นใต้กราฟเพื่อซ่อน/แสดงทีละค่าได้</span>
+          </div>
+          ${pts.length ? `<div class="chartbox single"><canvas id="chDetail"></canvas></div>` : `<div class="empty">ไม่มีข้อมูลเดินเครื่อง (R) ในช่วงเวลานี้</div>`}
+        </div>` : ''}
         ${hist.length ? `<div class="scroll"><table class="rtable"><thead><tr><th>วันที่ / เวลา</th><th>ผู้ตรวจ</th><th>สถานะ</th><th>รายการผิดปกติ</th><th>หมายเหตุ / รูป</th></tr></thead><tbody>
-          ${[...hist].reverse().slice(0, 30).map(h => `<tr>
+          ${[...hist].reverse().slice(0, 100).map(h => `<tr>
             <td class="cell-head"><div><b>${thDate(h.date)}</b>${h.receivedAt ? ` <span class="muted num" style="font-size:12px">🕒 ${thTime(h.receivedAt)}</span>` : ''}</div></td>
             <td data-lbl="ผู้ตรวจ">${esc(h.inspector)}</td>
             <td data-lbl="สถานะ"><span class="badge ${h.level}">${LV_TH[h.level] || esc(h.level)}</span></td>
             <td class="cell-full" data-lbl="รายการผิดปกติ"><div>${esc(h.issues || '-')}</div></td>
             <td class="cell-full" data-lbl="หมายเหตุ"><div>${esc(h.remark || '-')}${h.photos?.length ? `<div class="thumbs">${thumbs(h.photos)}</div>` : ''}</div></td></tr>`).join('')}
-        </tbody></table></div>` : '<div class="empty">ยังไม่มีประวัติการตรวจของเครื่องนี้</div>'}
+        </tbody></table></div>` : '<div class="empty">ยังไม่มีประวัติการตรวจในช่วงเวลานี้</div>'}
       </div>`;
-      if (sys.trendVib) trendChart('chVib', 'vib', hist, sys, sys.trendVib);
-      if (sys.trendTemp) trendChart('chTemp', 'temp', hist, sys, sys.trendTemp);
+      if (activeView && pts.length) drawUnifiedChart('chDetail', pts, activeView);
     }
 
-    function trendChart(canvasId, key, hist, sys, cfg) {
-      const pts = hist.filter(h => h.status === 'R');
-      const labels = pts.map(h => thDate(h.date));
-      const palette = ['#2563eb', '#059669', '#d97706', '#9333ea', '#0891b2'];
-      const ds = cfg.keys.map((k, i) => ({
-        label: cfg.labels[i], data: pts.map(h => h.values[k] ?? null), borderColor: palette[i % palette.length], backgroundColor: palette[i % palette.length],
-        tension: .25, spanGaps: true, pointRadius: 3, borderWidth: 2
-      }));
-      const line = (label, v, color) => ({ label, data: pts.map(() => v), borderColor: color, borderDash: [6, 4], pointRadius: 0, borderWidth: 1.5 });
-      if (cfg.warn !== undefined && cfg.warn !== cfg.crit) ds.push(line('เฝ้าระวัง ' + cfg.warn, cfg.warn, '#d97706'));
-      if (cfg.crit !== undefined) ds.push(line('วิกฤต ' + cfg.crit, cfg.crit, '#e11d48'));
-      state.charts[key] = new Chart(document.getElementById(canvasId), {
-        type: 'line', data: { labels, datasets: ds },
-        options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } } }
+    function drawUnifiedChart(canvasId, pts, view) {
+      const uniqueDates = new Set(pts.map(h => h.date));
+      const sameDay = uniqueDates.size === 1;
+      const hasMultiSameDay = uniqueDates.size < pts.length;
+      const showTime = hasMultiSameDay || state.chartRange === '24h' || state.chartRange === '3d';
+      const labels = pts.map(h => {
+        if (sameDay && h.receivedAt) return thHHMM(h.receivedAt) + ' น.';
+        if (showTime && h.receivedAt) return `${thShortDate(h.date)} ${thHHMM(h.receivedAt)}`;
+        return thDate(h.date);
+      });
+
+      const palette = ['#2563eb', '#059669', '#8b5cf6', '#0891b2', '#db2777', '#65a30d', '#0284c7', '#7c3aed', '#0d9488', '#4f46e5'];
+      const tempColor = '#f97316';
+      let colorIdx = 0;
+
+      const ds = view.fields.map(f => {
+        const isRight = view.dual && f.unit === '°C';
+        const color = isRight ? tempColor : palette[colorIdx++ % palette.length];
+        return {
+          label: isRight ? (f.short || f.label) + ' (°C)' : (f.short || f.label),
+          data: pts.map(h => h.values[f.key] ?? null),
+          yAxisID: isRight ? 'y1' : 'y',
+          borderColor: color, backgroundColor: color,
+          borderDash: isRight ? [4, 2] : undefined,
+          pointStyle: isRight ? 'rectRot' : 'circle',
+          tension: 0.22, spanGaps: true,
+          pointRadius: pts.length > 40 ? 2 : 3.5,
+          pointHoverRadius: 5,
+          borderWidth: 2,
+          _unit: f.unit || ''
+        };
+      });
+
+      // Threshold reference lines on primary axis y
+      const yFields = view.dual ? view.fields.filter(f => f.unit !== '°C') : view.fields;
+      const addLimit = (label, v, color) => ds.push({
+        label, data: pts.map(() => v), yAxisID: 'y', borderColor: color,
+        borderDash: [6, 4], pointRadius: 0, pointHoverRadius: 0, borderWidth: 1.5, _isLimit: true
+      });
+      const warnGts = [...new Set(yFields.map(f => f.warnGt).filter(v => v !== undefined))];
+      const critGts = [...new Set(yFields.map(f => f.critGt).filter(v => v !== undefined))];
+      const warnLts = [...new Set(yFields.map(f => f.warnLt).filter(v => v !== undefined))];
+      const critLts = [...new Set(yFields.map(f => f.critLt).filter(v => v !== undefined))];
+      if (warnGts.length === 1 && warnGts[0] !== critGts[0]) addLimit('เฝ้าระวัง >' + warnGts[0], warnGts[0], '#d97706');
+      if (critGts.length) { const c = Math.min(...critGts); addLimit('วิกฤต >' + c, c, '#e11d48'); }
+      if (warnLts.length) { const w = Math.max(...warnLts); addLimit('เฝ้าระวัง <' + w, w, '#d97706'); }
+      if (critLts.length) { const c = Math.max(...critLts); addLimit('วิกฤต <' + c, c, '#e11d48'); }
+
+      const primaryUnit = yFields[0]?.unit || '';
+      const scales = {
+        x: { ticks: { maxRotation: 40, autoSkip: true, maxTicksLimit: window.innerWidth < 640 ? 6 : 12, font: { size: 11 } } },
+        y: {
+          position: 'left',
+          title: { display: !!primaryUnit, text: primaryUnit, font: { size: 11, weight: 'bold' } },
+          suggestedMin: primaryUnit === '%' ? 0 : undefined,
+          suggestedMax: primaryUnit === '%' ? 100 : undefined
+        }
+      };
+      if (view.dual) {
+        scales.y1 = {
+          position: 'right',
+          title: { display: true, text: '°C', color: tempColor, font: { size: 11, weight: 'bold' } },
+          ticks: { color: tempColor },
+          grid: { drawOnChartArea: false }
+        };
+      }
+
+      state.charts.detail = new Chart(document.getElementById(canvasId), {
+        type: 'line',
+        data: { labels, datasets: ds },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          scales,
+          plugins: {
+            legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 10, padding: 10, font: { size: 11 } } },
+            tooltip: {
+              filter: item => !item.dataset._isLimit && item.parsed.y != null,
+              callbacks: {
+                title: items => {
+                  const h = pts[items[0].dataIndex];
+                  return `${thDate(h.date)}${h.receivedAt ? ' · ' + thTime(h.receivedAt) : ''} (${h.inspector})`;
+                },
+                label: ctx => `${ctx.dataset.label}: ${ctx.parsed.y}${ctx.dataset._unit ? ' ' + ctx.dataset._unit : ''}`
+              }
+            }
+          }
+        }
       });
     }
 
@@ -752,13 +949,17 @@
         const id = ph.dataset.photo; document.getElementById('lbImg').src = `https://drive.google.com/thumbnail?id=${id}&sz=w1400`;
         document.getElementById('lbLink').href = `https://drive.google.com/file/d/${id}/view`; document.getElementById('lightbox').style.display = 'flex'; return;
       }
+      const cview = e.target.closest('[data-cview]');
+      if (cview) { state.chartView = cview.dataset.cview; return renderDetail(); }
+      const crange = e.target.closest('[data-crange]');
+      if (crange) { state.chartRange = crange.dataset.crange; return renderDetail(); }
       const schedSys = e.target.closest('[data-sched-sys]');
       if (schedSys) { state.sys = schedSys.dataset.schedSys; render(); document.getElementById('mapCard')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
       const sysBtn = e.target.closest('[data-sys]');
       if (sysBtn) { state.sys = sysBtn.dataset.sys; return render(); }
       if (e.target.closest('#btnCloseDetail')) { state.sel = null; return render(); }
       const mEl = e.target.closest('[data-m]');
-      if (mEl) { state.sel = mEl.dataset.m; render(); document.getElementById('detailCard')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+      if (mEl) { state.sel = mEl.dataset.m; state.chartView = null; render(); document.getElementById('detailCard')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
     });
     document.getElementById('lightbox').addEventListener('click', e => { if (e.target.id !== 'lbLink' && e.target.id !== 'lbImg') e.currentTarget.style.display = 'none'; });
     document.getElementById('selPeriod').addEventListener('change', e => { state.period = +e.target.value; render(); });
