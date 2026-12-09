@@ -1,4 +1,6 @@
 window.CONFIG = {
+  // Public site URL (used as default base URL when generating QR codes)
+  SITE_URL: 'https://chanaphat33302.github.io/inspectionbltg/',
   // Paste the Web App URL from Apps Script (Deploy > New deployment > Web app). Ends with /exec
   APPS_SCRIPT_URL: 'https://script.google.com/macros/s/AKfycbzX7xFtp486HDRXslaTgIFe0mJIGhiIG0djp0QrMJJTtfAho6vDLvzLXGbYtO5WpdzF/exec',
   // Must match TOKEN in Code.gs. (Visible in the page source: spam deterrent only, not real security.)

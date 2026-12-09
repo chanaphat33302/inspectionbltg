@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>สร้าง QR Code เครื่องจักร · Boiler &amp; TG</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+  <style>
+    main.qr-shell {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 16px;
+      display: grid;
+      gap: 14px;
+    }
+
+    .controls { display: grid; gap: 12px; }
+    .ctrl-row {
+      display: grid;
+      grid-template-columns: 1.8fr 1fr 1fr 1fr;
+      gap: 10px;
+      align-items: end;
+    }
+    .ctrl-row-2 {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+    }
+    .ctrl-left, .ctrl-right {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    }
+    .chk-inline {
+      display: inline-flex; align-items: center; gap: 7px;
+      font-size: 13.5px; font-weight: 600; cursor: pointer; user-select: none;
+    }
+    .chk-inline input { width: 18px; height: 18px; min-height: 0; accent-color: var(--accent); cursor: pointer; }
+
+    .size-pills {
+      display: inline-flex; background: var(--surface-2); border: 1px solid var(--line-strong);
+      border-radius: 10px; padding: 2px; gap: 2px;
+    }
+    .size-pills button {
+      border: 0; background: transparent; color: var(--mute); border-radius: 8px;
+      padding: 6px 10px; font-size: 12px; font-weight: 700;
+    }
+    .size-pills button.on { background: var(--brand); color: #fff; }
+
+    @media (max-width: 900px) {
+      .ctrl-row { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 640px) {
+      main.qr-shell { padding: 12px; }
+      .ctrl-row { grid-template-columns: 1fr; }
+      .ctrl-right { width: 100%; }
+      .ctrl-right .btn-primary { flex: 1; }
+    }
+
+    /* QR Sticker Grid */
+    .qr-grid {
+      display: grid;
+      gap: 12px;
+    }
+    .qr-grid.sz-sm { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .qr-grid.sz-md { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .qr-grid.sz-lg { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+    @media (max-width: 960px) {
+      .qr-grid.sz-sm { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .qr-grid.sz-md { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 520px) {
+      .qr-grid.sz-sm, .qr-grid.sz-md, .qr-grid.sz-lg { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+    }
+
+    .qr-card {
+      background: #fff;
+      border: 1.5px dashed var(--line-strong);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      position: relative;
+      transition: opacity 0.15s, border-color 0.15s, box-shadow 0.15s;
+    }
+    .qr-card.picked {
+      border-color: #94a3b8;
+      box-shadow: var(--shadow);
+    }
+    .qr-card:not(.picked) {
+      opacity: 0.42;
+      background: #f8fafc;
+    }
+
+    .qr-card-top {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+    .qr-card-top input[type=checkbox] {
+      width: 18px; height: 18px; min-height: 0; accent-color: var(--accent); cursor: pointer;
+    }
+    .qr-card-tools {
+      display: flex; gap: 4px;
+    }
+    .qr-mini {
+      border: 1px solid var(--line); background: var(--surface-2); color: var(--ink);
+      border-radius: 7px; padding: 3px 7px; font-size: 11px; font-weight: 600; text-decoration: none;
+    }
+    .qr-mini:hover { background: #e2e8f0; }
+
+    .qr-head {
+      font-size: 11px; font-weight: 700; color: var(--accent); letter-spacing: 0.02em;
+      text-transform: uppercase;
+    }
+    .qr-name {
+      font-size: 15px; font-weight: 800; color: var(--ink); line-height: 1.25;
+      margin: 2px 0; word-break: break-word;
+    }
+    .qr-meta {
+      font-size: 11.5px; color: var(--mute); margin-bottom: 8px;
+    }
+    .qr-svg-wrap {
+      width: 100%;
+      max-width: 190px;
+      aspect-ratio: 1;
+      background: #fff;
+      padding: 4px;
+      border: 1px solid #f1f5f9;
+      border-radius: 10px;
+    }
+    .qr-grid.sz-sm .qr-svg-wrap { max-width: 150px; }
+    .qr-grid.sz-lg .qr-svg-wrap { max-width: 250px; }
+    .qr-svg-wrap svg { width: 100%; height: 100%; display: block; }
+
+    .qr-foot {
+      margin-top: 8px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--mute);
+    }
+
+    /* Print / Save PDF on A4 */
+    @page {
+      size: A4 portrait;
+      margin: 8mm;
+    }
+    @media print {
+      body { background: #fff !important; }
+      .topbar, .no-print, .qr-card-top { display: none !important; }
+      main.qr-shell { padding: 0; max-width: none; gap: 0; }
+      .qr-card:not(.picked) { display: none !important; }
+      .qr-grid { gap: 4mm !important; }
+      .qr-grid.sz-sm { grid-template-columns: repeat(4, 1fr) !important; }
+      .qr-grid.sz-md { grid-template-columns: repeat(3, 1fr) !important; }
+      .qr-grid.sz-lg { grid-template-columns: repeat(2, 1fr) !important; }
+      .qr-card {
+        break-inside: avoid;
+        page-break-inside: avoid;
+        box-shadow: none !important;
+        border: 1px dashed #64748b !important;
+        border-radius: 6px;
+        padding: 3.5mm;
+      }
+      .qr-grid.sz-sm .qr-name { font-size: 11px; }
+      .qr-grid.sz-sm .qr-meta, .qr-grid.sz-sm .qr-foot, .qr-grid.sz-sm .qr-head { font-size: 9px; }
+      .qr-grid.sz-md .qr-name { font-size: 13px; }
+      .qr-grid.sz-lg .qr-name { font-size: 17px; }
+      .qr-svg-wrap { border: 0; padding: 0; max-width: none; width: 88%; }
+    }
+  </style>
+</head>
+
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon">📱</div>
+        <div class="brand-text">
+          <h1>สร้าง QR Code เครื่องจักร Boiler &amp; TG</h1>
+          <small>แยกทุกเครื่อง · สแกนแล้วล็อคเครื่องอัตโนมัติ · พิมพ์ A4 หรือโหลด PNG</small>
+        </div>
+      </div>
+      <div class="top-actions">
+        <nav class="nav-pills" aria-label="เมนูหลัก">
+          <a href="index.html">📋 ฟอร์มตรวจ</a>
+          <a href="dashboard.html">📊 Dashboard</a>
+          <a href="qr.html" class="active">📱 QR</a>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <main class="qr-shell">
+    <section class="card controls no-print">
+      <div id="urlWarn" class="banner info" style="display:none;margin-bottom:0">
+        กรุณาวาง <b>URL เว็บของคุณ</b> ในช่องด้านล่างก่อนพิมพ์ (เช่น <code>https://chanaphat33302.github.io/inspectionbltg/</code>) เพื่อให้มือถือสแกนเปิดได้จริง
+      </div>
+
+      <div class="ctrl-row">
+        <div>
+          <label class="lbl">URL เว็บฟอร์มตรวจ (Base URL)</label>
+          <input type="text" id="inpBase" placeholder="https://chanaphat33302.github.io/inspectionbltg/" />
+        </div>
+        <div>
+          <label class="lbl">ระบบ (System)</label>
+          <select id="selSys"></select>
+        </div>
+        <div>
+          <label class="lbl">โซน (Zone)</label>
+          <select id="selZone"></select>
+        </div>
+        <div>
+          <label class="lbl">ค้นหาชื่อเครื่อง</label>
+          <input type="text" id="inpSearch" placeholder="เช่น BL31, BC-14, ปั๊ม..." />
+        </div>
+      </div>
+
+      <div class="ctrl-row-2">
+        <div class="ctrl-left">
+          <label class="chk-inline">
+            <input type="checkbox" id="chkLock" checked />
+            <span>🔒 ล็อคเครื่องจักรเมื่อสแกน</span>
+          </label>
+          <div class="size-pills" id="sizePills" aria-label="ขนาดสติกเกอร์">
+            <button type="button" data-sz="sm">เล็ก (4/แถว)</button>
+            <button type="button" data-sz="md" class="on">กลาง (3/แถว)</button>
+            <button type="button" data-sz="lg">ใหญ่ (2/แถว)</button>
+          </div>
+        </div>
+        <div class="ctrl-right">
+          <span class="muted" id="countInfo" style="font-size:13px"></span>
+          <button type="button" class="btn btn-ghost btn-sm" id="btnAll">เลือกทั้งหมด</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btnNone">ยกเลิกทั้งหมด</button>
+          <button type="button" class="btn btn-primary btn-sm" id="btnPrint">🖨 พิมพ์ / บันทึก PDF</button>
+        </div>
+      </div>
+    </section>
+
+    <div id="libErr" class="banner err no-print" style="display:none"></div>
+    <section id="grid" class="qr-grid sz-md"></section>
+  </main>
+
+  <script src="config.js"></script>
+  <script src="systems.js"></script>
+  <script src="machines.js"></script>
+  <script>
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const getSystem = id => SYSTEMS.find(s => s.id === id);
+    const BASE_KEY = 'mi_qr_base_v1';
+
+    function defaultBaseUrl() {
+      if (location.protocol === 'http:' || location.protocol === 'https:') {
+        return location.origin + location.pathname.replace(/[^/]*$/, '');
+      }
+      return localStorage.getItem(BASE_KEY) || CONFIG.SITE_URL || '';
+    }
+
+    const state = {
+      baseUrl: defaultBaseUrl(),
+      sys: 'all',
+      zone: 'all',
+      q: '',
+      lock: true,
+      size: 'md',
+      picked: new Set(MACHINES.map(m => m.id))
+    };
+
+    function machineUrl(m) {
+      let base = (state.baseUrl || '').trim();
+      if (!base) base = 'index.html';
+      else if (!base.endsWith('.html')) base = base.replace(/\/+$/, '') + '/';
+      const sep = base.includes('?') ? '&' : '?';
+      return `${base}${sep}m=${encodeURIComponent(m.id)}${state.lock ? '&lock=1' : ''}`;
+    }
+
+    function makeQrMatrix(text) {
+      const qr = qrcode(0, 'M');
+      qr.addData(text, 'Byte');
+      qr.make();
+      return qr;
+    }
+
+    function qrToSvg(text) {
+      const qr = makeQrMatrix(text);
+      const n = qr.getModuleCount();
+      const pad = 2;
+      const dim = n + pad * 2;
+      let d = '';
+      for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n; c++) {
+          if (qr.isDark(r, c)) d += `M${c + pad},${r + pad}h1v1h-1z`;
+        }
+      }
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${dim} ${dim}" shape-rendering="crispEdges"><rect width="${dim}" height="${dim}" fill="#fff"/><path d="${d}" fill="#0f172a"/></svg>`;
+    }
+
+    function downloadStickerPng(m) {
+      const url = machineUrl(m);
+      const sys = getSystem(m.systemId);
+      const qr = makeQrMatrix(url);
+      const n = qr.getModuleCount();
+      const W = 600, H = 740;
+      const c = document.createElement('canvas');
+      c.width = W; c.height = H;
+      const ctx = c.getContext('2d');
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 4;
+      ctx.setLineDash([12, 8]);
+      ctx.strokeRect(10, 10, W - 20, H - 20);
+      ctx.setLineDash([]);
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#059669';
+      ctx.font = 'bold 20px "Noto Sans Thai", sans-serif';
+      ctx.fillText('BOILER & TG · MACHINE INSPECTION', W / 2, 54);
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 34px "Noto Sans Thai", sans-serif';
+      const title = m.name.length > 26 ? m.name.slice(0, 26) + '…' : m.name;
+      ctx.fillText(title, W / 2, 100);
+
+      ctx.fillStyle = '#64748b';
+      ctx.font = '22px "Noto Sans Thai", sans-serif';
+      ctx.fillText(`${sys.name} · โซน ${m.zone}`, W / 2, 134);
+
+      // Draw crisp QR
+      const qrSize = 460;
+      const pad = 2;
+      const cell = qrSize / (n + pad * 2);
+      const ox = (W - qrSize) / 2, oy = 160;
+      ctx.fillStyle = '#0f172a';
+      for (let r = 0; r < n; r++) {
+        for (let col = 0; col < n; col++) {
+          if (qr.isDark(r, col)) {
+            ctx.fillRect(Math.floor(ox + (col + pad) * cell), Math.floor(oy + (r + pad) * cell), Math.ceil(cell), Math.ceil(cell));
+          }
+        }
+      }
+
+      ctx.fillStyle = '#475569';
+      ctx.font = 'bold 22px "Noto Sans Thai", sans-serif';
+      ctx.fillText(state.lock ? '🔒 สแกนเพื่อตรวจเช็คเครื่องนี้' : 'สแกนเพื่อบันทึกผลตรวจเช็ค', W / 2, 672);
+
+      const a = document.createElement('a');
+      a.download = `QR_${m.name.replace(/[^\w\-\u0E00-\u0E7F]+/g, '_')}.png`;
+      a.href = c.toDataURL('image/png');
+      a.click();
+    }
+
+    function filteredMachines() {
+      const q = state.q.trim().toLowerCase();
+      return MACHINES.filter(m =>
+        (state.sys === 'all' || m.systemId === state.sys) &&
+        (state.zone === 'all' || m.zone === state.zone) &&
+        (!q || m.name.toLowerCase().includes(q) || m.zone.toLowerCase().includes(q))
+      );
+    }
+
+    function populateFilters() {
+      const selSys = document.getElementById('selSys');
+      selSys.innerHTML = `<option value="all">ทุกระบบ (${MACHINES.length} เครื่อง)</option>` +
+        SYSTEMS.map(s => {
+          const n = MACHINES.filter(m => m.systemId === s.id).length;
+          return `<option value="${s.id}" ${state.sys === s.id ? 'selected' : ''}>${esc(s.name)} (${n})</option>`;
+        }).join('');
+
+      const zones = [...new Set(MACHINES.filter(m => state.sys === 'all' || m.systemId === state.sys).map(m => m.zone))];
+      if (state.zone !== 'all' && !zones.includes(state.zone)) state.zone = 'all';
+      const selZone = document.getElementById('selZone');
+      selZone.innerHTML = `<option value="all">ทุกโซน</option>` +
+        zones.map(z => `<option value="${esc(z)}" ${state.zone === z ? 'selected' : ''}>${esc(z)}</option>`).join('');
+    }
+
+    function updateCounter(list) {
+      const pickedInView = list.filter(m => state.picked.has(m.id)).length;
+      document.getElementById('countInfo').textContent = `แสดง ${list.length} · เลือกพิมพ์ ${pickedInView} เครื่อง`;
+    }
+
+    function renderGrid() {
+      const errBox = document.getElementById('libErr');
+      if (typeof qrcode !== 'function') {
+        errBox.style.display = 'block';
+        errBox.textContent = 'โหลดตัวสร้าง QR ไม่สำเร็จ (ต้องต่ออินเทอร์เน็ตเพื่อโหลดสคริปต์ qrcode-generator)';
+        return;
+      }
+      errBox.style.display = 'none';
+
+      const isLocalNoBase = location.protocol === 'file:' && !/^https?:\/\//i.test(state.baseUrl.trim());
+      document.getElementById('urlWarn').style.display = isLocalNoBase ? 'block' : 'none';
+
+      const list = filteredMachines();
+      updateCounter(list);
+
+      const grid = document.getElementById('grid');
+      grid.className = `qr-grid sz-${state.size}`;
+      if (!list.length) {
+        grid.innerHTML = `<div class="card empty" style="grid-column:1/-1">ไม่พบเครื่องจักรที่ค้นหา</div>`;
+        return;
+      }
+
+      grid.innerHTML = list.map(m => {
+        const sys = getSystem(m.systemId);
+        const url = machineUrl(m);
+        const isPicked = state.picked.has(m.id);
+        return `<article class="qr-card ${isPicked ? 'picked' : ''}" data-card="${esc(m.id)}">
+          <div class="qr-card-top">
+            <input type="checkbox" data-pick="${esc(m.id)}" ${isPicked ? 'checked' : ''} aria-label="เลือก ${esc(m.name)}" />
+            <div class="qr-card-tools">
+              <button type="button" class="qr-mini" data-png="${esc(m.id)}">⬇ PNG</button>
+              <a class="qr-mini" href="${esc(url)}" target="_blank" rel="noopener">ทดสอบ ↗</a>
+            </div>
+          </div>
+          <div class="qr-head">Boiler &amp; TG</div>
+          <div class="qr-name">${esc(m.name)}</div>
+          <div class="qr-meta">${esc(sys.name)} · ${esc(m.zone)}</div>
+          <div class="qr-svg-wrap">${qrToSvg(url)}</div>
+          <div class="qr-foot">${state.lock ? '🔒 สแกนเพื่อตรวจเช็คเครื่องนี้' : 'สแกนเพื่อบันทึกผลตรวจ'}</div>
+        </article>`;
+      }).join('');
+    }
+
+    // ---------- init & events ----------
+    document.getElementById('inpBase').value = state.baseUrl;
+    populateFilters();
+    renderGrid();
+
+    document.getElementById('inpBase').addEventListener('input', e => {
+      state.baseUrl = e.target.value;
+      localStorage.setItem(BASE_KEY, state.baseUrl);
+      renderGrid();
+    });
+    document.getElementById('selSys').addEventListener('change', e => {
+      state.sys = e.target.value;
+      state.zone = 'all';
+      populateFilters();
+      renderGrid();
+    });
+    document.getElementById('selZone').addEventListener('change', e => {
+      state.zone = e.target.value;
+      renderGrid();
+    });
+    document.getElementById('inpSearch').addEventListener('input', e => {
+      state.q = e.target.value;
+      renderGrid();
+    });
+    document.getElementById('chkLock').addEventListener('change', e => {
+      state.lock = e.target.checked;
+      renderGrid();
+    });
+    document.getElementById('sizePills').addEventListener('click', e => {
+      const btn = e.target.closest('[data-sz]');
+      if (!btn) return;
+      state.size = btn.dataset.sz;
+      document.querySelectorAll('#sizePills button').forEach(b => b.classList.toggle('on', b.dataset.sz === state.size));
+      document.getElementById('grid').className = `qr-grid sz-${state.size}`;
+    });
+    document.getElementById('btnAll').addEventListener('click', () => {
+      filteredMachines().forEach(m => state.picked.add(m.id));
+      renderGrid();
+    });
+    document.getElementById('btnNone').addEventListener('click', () => {
+      filteredMachines().forEach(m => state.picked.delete(m.id));
+      renderGrid();
+    });
+    document.getElementById('btnPrint').addEventListener('click', () => {
+      const list = filteredMachines();
+      const n = list.filter(m => state.picked.has(m.id)).length;
+      if (!n) return alert('กรุณาเลือกเครื่องจักรอย่างน้อย 1 เครื่องก่อนพิมพ์');
+      window.print();
+    });
+    document.getElementById('grid').addEventListener('change', e => {
+      const chk = e.target.closest('[data-pick]');
+      if (!chk) return;
+      const id = chk.dataset.pick;
+      if (chk.checked) state.picked.add(id); else state.picked.delete(id);
+      chk.closest('.qr-card').classList.toggle('picked', chk.checked);
+      updateCounter(filteredMachines());
+    });
+    document.getElementById('grid').addEventListener('click', e => {
+      const btn = e.target.closest('[data-png]');
+      if (!btn) return;
+      const m = MACHINES.find(x => x.id === btn.dataset.png);
+      if (m) downloadStickerPng(m);
+    });
+  </script>
+</body>
+
+</html>
