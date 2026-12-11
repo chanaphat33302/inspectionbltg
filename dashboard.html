@@ -1567,7 +1567,7 @@
             <option value="14">รอบ 14 วัน</option>
             <option value="30">รอบ 30 วัน</option>
           </select>
-          <button class="ctrl-btn" id="btnRefresh" type="button">↻ รีเฟรช</button>
+          <button class="ctrl-btn" id="btnRefresh" type="button">↻</button>
         </div>
       </div>
     </div>
@@ -2160,13 +2160,13 @@
               <select id="selPhotoRound" class="ph-picker-sel" aria-label="เลือกวันและเวลาเพื่อดูรูปถ่าย">
                 <option value="">— เลือกวัน / เวลาเพื่อดูรูป —</option>
                 ${rounds.map((h, i) => {
-                  const n = h.photos.map(driveId).filter(Boolean).length;
-                  const meta = photoMeta(h);
-                  const when = [meta.date, meta.time].filter(Boolean).join(' · ');
-                  const lbl = `${when}${meta.insp ? ' · ' + meta.insp : ''} (${n} รูป)`;
-                  const k = roundKey(h, i);
-                  return `<option value="${esc(k)}" ${k === state.photoRound ? 'selected' : ''}>${esc(lbl)}</option>`;
-                }).join('')}
+            const n = h.photos.map(driveId).filter(Boolean).length;
+            const meta = photoMeta(h);
+            const when = [meta.date, meta.time].filter(Boolean).join(' · ');
+            const lbl = `${when}${meta.insp ? ' · ' + meta.insp : ''} (${n} รูป)`;
+            const k = roundKey(h, i);
+            return `<option value="${esc(k)}" ${k === state.photoRound ? 'selected' : ''}>${esc(lbl)}</option>`;
+          }).join('')}
               </select>
               ${selected ? `<button type="button" class="btn btn-ghost btn-sm" id="btnHidePhoto">ซ่อน ✕</button>` : ''}
             </div>
@@ -2176,7 +2176,10 @@
         ${views.length ? `<div class="chart-panel">
           <div class="chart-bar">
             <div class="chart-views">${views.map(v => `<button type="button" data-cview="${esc(v.id)}" class="${v.id === activeView.id ? 'on' : ''}">${esc(v.label)}</button>`).join('')}</div>
-            <div class="chart-ranges">${CHART_RANGES.map(rg => `<button type="button" data-crange="${rg.id}" class="${rg.id === state.chartRange ? 'on' : ''}">${rg.label}</button>`).join('')}</div>
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px">
+              <div class="chart-ranges">${CHART_RANGES.map(rg => `<button type="button" data-crange="${rg.id}" class="${rg.id === state.chartRange ? 'on' : ''}">${rg.label}</button>`).join('')}</div>
+              ${pts.length ? `<button type="button" class="btn btn-ghost btn-sm" id="btnSaveChart" title="บันทึกรูปกราฟพร้อมชื่ออุปกรณ์และชื่อกราฟ">⬇ บันทึกกราฟ</button>` : ''}
+            </div>
           </div>
           <div class="chart-sub">
             <span><b>${esc(activeView.label)}</b> · ${pts.length} จุดตรวจ${activeView.dual ? ' (แกนซ้าย mm/s · แกนขวา °C)' : ''}</span>
@@ -2222,9 +2225,11 @@
           borderDash: isRight ? [4, 2] : undefined,
           pointStyle: isRight ? 'rectRot' : 'circle',
           tension: 0.22, spanGaps: true,
-          pointRadius: pts.length > 40 ? 2 : 3.5,
-          pointHoverRadius: 5,
-          borderWidth: 2,
+          pointRadius: pts.length > 40 ? 1.5 : pts.length > 15 ? 2 : 2.5,
+          pointBorderWidth: 0,
+          pointHoverRadius: 4.5,
+          pointHitRadius: 10,
+          borderWidth: 1.7,
           _unit: f.unit || ''
         };
       });
@@ -2287,6 +2292,53 @@
       });
     }
 
+    function saveDetailChart() {
+      const src = document.getElementById('chDetail');
+      if (!src || !state.sel) return;
+      const m = MACHINES.find(x => x.id === state.sel), sys = getSystem(m.systemId);
+      const hist = filterByRange(state.byMachine[m.id] || []);
+      const pts = hist.filter(h => h.status === 'R');
+      const views = buildChartViews(sys, pts);
+      const view = views.find(v => v.id === state.chartView) || views[0];
+      const rangeLbl = (CHART_RANGES.find(r => r.id === state.chartRange) || { label: 'ทั้งหมด' }).label;
+      const nowStr = new Date().toLocaleString('th-TH', { day: 'numeric', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' }) + ' น.';
+
+      const dpr = src.clientWidth ? (src.width / src.clientWidth) : (window.devicePixelRatio || 1);
+      const pad = Math.round(24 * dpr);
+      const headH = Math.round(68 * dpr);
+      const out = document.createElement('canvas');
+      out.width = src.width + pad * 2;
+      out.height = src.height + headH + pad * 2;
+      const ctx = out.getContext('2d');
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, out.width, out.height);
+
+      ctx.textBaseline = 'top';
+      ctx.fillStyle = '#0f172a';
+      ctx.font = `700 ${Math.round(18 * dpr)}px "Noto Sans Thai", system-ui, sans-serif`;
+      ctx.fillText(`${m.name}  |  ${view.label}`, pad, Math.round(18 * dpr));
+
+      ctx.fillStyle = '#64748b';
+      ctx.font = `500 ${Math.round(12.5 * dpr)}px "Noto Sans Thai", system-ui, sans-serif`;
+      ctx.fillText(nowStr, pad, Math.round(44 * dpr));
+
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = Math.max(1, Math.round(dpr));
+      ctx.beginPath();
+      ctx.moveTo(pad, headH);
+      ctx.lineTo(out.width - pad, headH);
+      ctx.stroke();
+
+      ctx.drawImage(src, pad, headH + Math.round(10 * dpr));
+
+      const safe = s => String(s).replace(/[^\w\-\u0E00-\u0E7F]+/g, '_').replace(/^_|_$/g, '');
+      const a = document.createElement('a');
+      a.download = `Chart_${safe(m.name)}_${safe(view.label)}_${ymd(new Date())}.png`;
+      a.href = out.toDataURL('image/png');
+      a.click();
+    }
+
     // ---------- events ----------
     document.getElementById('app').addEventListener('click', e => {
       const pt = e.target.closest('[data-phtoggle]');
@@ -2322,6 +2374,7 @@
         return;
       }
       if (e.target.closest('#btnHidePhoto')) { state.photoRound = ''; return renderDetail(); }
+      if (e.target.closest('#btnSaveChart')) { saveDetailChart(); return; }
       const cview = e.target.closest('[data-cview]');
       if (cview) { state.chartView = cview.dataset.cview; return renderDetail(); }
       const crange = e.target.closest('[data-crange]');
