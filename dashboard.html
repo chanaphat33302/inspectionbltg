@@ -10,30 +10,100 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
     .ctrl-group {
-      display: flex; align-items: center; gap: 6px;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      min-width: 0;
+      max-width: 100%;
     }
+
     .ctrl-select {
-      width: auto; min-height: 36px; padding: 6px 10px; font-size: 13px; font-weight: 600;
-      background: #1e293b; color: #fff; border: 1px solid #334155; border-radius: 10px;
+      width: auto;
+      min-height: 36px;
+      padding: 6px 10px;
+      font-size: 13px;
+      font-weight: 600;
+      background: #1e293b;
+      color: #fff;
+      border: 1px solid #334155;
+      border-radius: 10px;
     }
-    .ctrl-select:focus { box-shadow: none; border-color: #10b981; }
+
+    .ctrl-select:focus {
+      box-shadow: none;
+      border-color: #10b981;
+    }
+
     .ctrl-btn {
-      min-height: 36px; padding: 6px 12px; font-size: 13px; font-weight: 700;
-      background: var(--accent); color: #fff; border: 0; border-radius: 10px; white-space: nowrap;
+      min-height: 36px;
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      background: var(--accent);
+      color: #fff;
+      border: 0;
+      border-radius: 10px;
+      white-space: nowrap;
     }
-    .ctrl-btn:hover { background: var(--accent-hover); }
+
+    .ctrl-btn:hover {
+      background: var(--accent-hover);
+    }
+
     .pill {
-      background: #f59e0b; color: #111; border-radius: 999px;
-      padding: 4px 10px; font-size: 11px; font-weight: 800; white-space: nowrap;
+      background: #f59e0b;
+      color: #111;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 800;
+      white-space: nowrap;
     }
 
     main.dash-shell {
+      width: 100%;
       max-width: 1400px;
+      min-width: 0;
       margin: 0 auto;
       padding: 16px;
       padding-bottom: calc(28px + env(safe-area-inset-bottom));
       display: grid;
+      grid-template-columns: minmax(0, 1fr);
       gap: 14px;
+    }
+
+    main.dash-shell>*,
+    #detail,
+    #detailCard,
+    .row,
+    .row>*,
+    .chart-panel,
+    .chart-bar,
+    .chart-views,
+    .chartbox,
+    .sched-wrap,
+    .sched-drawer,
+    .gallery,
+    .tabs,
+    .scroll {
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    #detailCard,
+    #mapCard,
+    #schedDrawer {
+      scroll-margin-top: 84px;
+    }
+
+    @media (max-width: 640px) {
+
+      #detailCard,
+      #mapCard,
+      #schedDrawer {
+        scroll-margin-top: 10px;
+      }
     }
 
     /* KPI Strip: 7 cols desktop -> 4 cols tablet (hero=2) -> 2/3 cols mobile (hero=full) */
@@ -42,63 +112,189 @@
       grid-template-columns: 1.35fr repeat(6, minmax(0, 1fr));
       gap: 10px;
     }
+
     .kpi {
-      background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
-      padding: 13px 14px; border-left: 5px solid var(--none); box-shadow: var(--shadow);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 13px 14px;
+      border-left: 5px solid var(--none);
+      box-shadow: var(--shadow);
       min-width: 0;
     }
-    .kpi .n { font-family: var(--font-num); font-size: 28px; font-weight: 700; line-height: 1.1; }
-    .kpi .t { color: var(--ink); font-size: 12.5px; font-weight: 600; margin-top: 4px; }
-    .kpi .s { font-size: 11px; color: var(--mute); margin-top: 2px; }
-    .kpi.cover { border-left-color: var(--info); }
-    .kpi.normal { border-left-color: var(--normal); }
-    .kpi.warning { border-left-color: var(--warning); }
-    .kpi.critical { border-left-color: var(--critical); }
-    .kpi.fault { border-left-color: var(--fault); }
-    .kpi.standby { border-left-color: var(--standby); }
-    .kpi.stale { border-left-color: #94a3b8; }
+
+    .kpi .n {
+      font-family: var(--font-num);
+      font-size: 28px;
+      font-weight: 700;
+      line-height: 1.1;
+    }
+
+    .kpi .t {
+      color: var(--ink);
+      font-size: 12.5px;
+      font-weight: 600;
+      margin-top: 4px;
+    }
+
+    .kpi .s {
+      font-size: 11px;
+      color: var(--mute);
+      margin-top: 2px;
+    }
+
+    .kpi.cover {
+      border-left-color: var(--info);
+    }
+
+    .kpi.normal {
+      border-left-color: var(--normal);
+    }
+
+    .kpi.warning {
+      border-left-color: var(--warning);
+    }
+
+    .kpi.critical {
+      border-left-color: var(--critical);
+    }
+
+    .kpi.fault {
+      border-left-color: var(--fault);
+    }
+
+    .kpi.standby {
+      border-left-color: var(--standby);
+    }
+
+    .kpi.stale {
+      border-left-color: #94a3b8;
+    }
 
     .prog {
-      height: 6px; border-radius: 999px; background: #e2e8f0; overflow: hidden; margin-top: 8px;
+      height: 6px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      overflow: hidden;
+      margin-top: 8px;
     }
-    .prog > i { display: block; height: 100%; background: var(--info); border-radius: 999px; }
+
+    .prog>i {
+      display: block;
+      height: 100%;
+      background: var(--info);
+      border-radius: 999px;
+    }
 
     @media (max-width: 1120px) {
-      .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-      .kpi.cover { grid-column: span 2; }
-    }
-    @media (max-width: 640px) {
-      main.dash-shell { padding: 12px; gap: 12px; }
-      .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-      .kpi { padding: 10px 11px; border-radius: 13px; border-left-width: 4px; }
-      .kpi.cover { grid-column: 1 / -1; }
-      .kpi .n { font-size: 22px; }
-      .kpi .t { font-size: 11.5px; }
-    }
-    @media (max-width: 380px) {
-      .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .kpis {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+
+      .kpi.cover {
+        grid-column: span 2;
+      }
     }
 
-    .row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
-    @media (max-width: 960px) { .row { grid-template-columns: minmax(0, 1fr); gap: 12px; } }
+    @media (max-width: 640px) {
+      main.dash-shell {
+        padding: 12px;
+        gap: 12px;
+      }
+
+      #detailCard,
+      #mapCard,
+      #schedDrawer {
+        scroll-margin-top: calc(156px + env(safe-area-inset-top));
+      }
+
+      .kpis {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+      }
+
+      .kpi {
+        padding: 10px 11px;
+        border-radius: 13px;
+        border-left-width: 4px;
+      }
+
+      .kpi.cover {
+        grid-column: 1 / -1;
+      }
+
+      .kpi .n {
+        font-size: 22px;
+      }
+
+      .kpi .t {
+        font-size: 11.5px;
+      }
+    }
+
+    @media (max-width: 380px) {
+      .kpis {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 14px;
+    }
+
+    @media (max-width: 960px) {
+      .row {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+      }
+    }
 
     /* System Filter Tabs: wrapped on desktop, smooth single-row scroll on mobile */
     .tabs {
-      display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
     }
+
     .tabs button {
-      border: 1px solid var(--line); background: var(--surface-2); color: var(--ink);
-      border-radius: 999px; padding: 7px 13px; font-size: 12.5px; font-weight: 600;
-      white-space: nowrap; flex-shrink: 0; transition: all 0.12s;
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 7px 13px;
+      font-size: 12.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: all 0.12s;
     }
-    .tabs button:hover { background: #e2e8f0; }
-    .tabs button.on { background: var(--brand); color: #fff; border-color: var(--brand); }
+
+    .tabs button:hover {
+      background: #e2e8f0;
+    }
+
+    .tabs button.on {
+      background: var(--brand);
+      color: #fff;
+      border-color: var(--brand);
+    }
+
     @media (max-width: 640px) {
       .tabs {
-        flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; margin-bottom: 10px;
-        -webkit-overflow-scrolling: touch; scrollbar-width: none;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        padding-bottom: 4px;
+        margin-bottom: 10px;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
       }
-      .tabs::-webkit-scrollbar { display: none; }
+
+      .tabs::-webkit-scrollbar {
+        display: none;
+      }
     }
 
     /* Machine Tiles */
@@ -107,23 +303,73 @@
       grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
       gap: 8px;
     }
+
     .tile {
-      border-radius: 12px; padding: 9px 11px; color: #fff; cursor: pointer;
-      border: 2px solid transparent; min-height: 60px;
-      display: flex; flex-direction: column; justify-content: space-between;
+      border-radius: 12px;
+      padding: 9px 11px;
+      color: #fff;
+      cursor: pointer;
+      border: 2px solid transparent;
+      min-height: 60px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
       transition: transform 0.1s, box-shadow 0.12s;
     }
-    .tile:hover { transform: translateY(-1px); box-shadow: 0 4px 10px rgba(15, 23, 42, 0.12); }
-    .tile b { display: block; font-size: 12.5px; line-height: 1.25; word-break: break-word; }
-    .tile span { font-size: 10.5px; opacity: 0.9; margin-top: 4px; }
-    .tile.normal { background: var(--normal); }
-    .tile.warning { background: var(--warning); }
-    .tile.critical { background: var(--critical); }
-    .tile.fault { background: var(--fault); }
-    .tile.standby { background: var(--standby); }
-    .tile.none { background: #e2e8f0; color: #475569; }
-    .tile.stale { opacity: 0.58; border: 2px dashed rgba(15, 23, 42, 0.45); }
-    .tile.sel { outline: 3px solid var(--info); outline-offset: 2px; }
+
+    .tile:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 10px rgba(15, 23, 42, 0.12);
+    }
+
+    .tile b {
+      display: block;
+      font-size: 12.5px;
+      line-height: 1.25;
+      word-break: break-word;
+    }
+
+    .tile span {
+      font-size: 10.5px;
+      opacity: 0.9;
+      margin-top: 4px;
+    }
+
+    .tile.normal {
+      background: var(--normal);
+    }
+
+    .tile.warning {
+      background: var(--warning);
+    }
+
+    .tile.critical {
+      background: var(--critical);
+    }
+
+    .tile.fault {
+      background: var(--fault);
+    }
+
+    .tile.standby {
+      background: var(--standby);
+    }
+
+    .tile.none {
+      background: #e2e8f0;
+      color: #475569;
+    }
+
+    .tile.stale {
+      opacity: 0.58;
+      border: 2px dashed rgba(15, 23, 42, 0.45);
+    }
+
+    .tile.sel {
+      outline: 3px solid var(--info);
+      outline-offset: 2px;
+    }
+
     @media (max-width: 640px) {
       .tiles {
         grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
@@ -133,245 +379,1167 @@
         padding: 3px;
         -webkit-overflow-scrolling: touch;
       }
-      .tile { padding: 8px 9px; min-height: 54px; }
-      .tile b { font-size: 11.5px; }
+
+      .tile {
+        padding: 8px 9px;
+        min-height: 54px;
+      }
+
+      .tile b {
+        font-size: 11.5px;
+      }
     }
 
-    .legend { display: flex; flex-wrap: wrap; gap: 8px 14px; font-size: 11.5px; color: var(--mute); margin-top: 12px; }
-    .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+      font-size: 11.5px;
+      color: var(--mute);
+      margin-top: 12px;
+    }
+
+    .legend i {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      margin-right: 5px;
+      vertical-align: -1px;
+    }
 
     /* Responsive Tables (desktop table -> clean stacked cards on mobile) */
-    .scroll { overflow-x: auto; max-height: 440px; overflow-y: auto; }
-    table.rtable { width: 100%; border-collapse: collapse; font-size: 13px; }
-    table.rtable th {
-      position: sticky; top: 0; background: var(--surface); z-index: 1;
-      text-align: left; color: var(--mute); font-weight: 600; font-size: 12px;
-      padding: 8px; border-bottom: 1.5px solid var(--line); white-space: nowrap;
+    .scroll {
+      overflow-x: auto;
+      max-height: 440px;
+      overflow-y: auto;
     }
-    table.rtable td { padding: 9px 8px; border-bottom: 1px solid #f1f5f9; vertical-align: top; }
-    table.rtable td.col-when { white-space: nowrap; }
-    table.rtable tr.click { cursor: pointer; }
-    table.rtable tr.click:hover { background: var(--surface-2); }
+
+    table.rtable {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    table.rtable th {
+      position: sticky;
+      top: 0;
+      background: var(--surface);
+      z-index: 1;
+      text-align: left;
+      color: var(--mute);
+      font-weight: 600;
+      font-size: 12px;
+      padding: 8px;
+      border-bottom: 1.5px solid var(--line);
+      white-space: nowrap;
+    }
+
+    table.rtable td {
+      padding: 9px 8px;
+      border-bottom: 1px solid #f1f5f9;
+      vertical-align: top;
+    }
+
+    table.rtable td.col-when {
+      white-space: nowrap;
+    }
+
+    table.rtable tr.click {
+      cursor: pointer;
+    }
+
+    table.rtable tr.click:hover {
+      background: var(--surface-2);
+    }
 
     @media (max-width: 720px) {
-      .scroll { max-height: none; overflow: visible; }
-      table.rtable thead { display: none; }
-      table.rtable, table.rtable tbody { display: block; }
-      table.rtable tbody { display: grid; gap: 8px; }
+      .scroll {
+        max-height: none;
+        overflow: visible;
+      }
+
+      table.rtable thead {
+        display: none;
+      }
+
+      table.rtable,
+      table.rtable tbody {
+        display: block;
+      }
+
+      table.rtable tbody {
+        display: grid;
+        gap: 8px;
+      }
+
       table.rtable tr {
-        display: grid; gap: 4px; padding: 11px 12px;
-        border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2);
+        display: grid;
+        gap: 4px;
+        padding: 11px 12px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: var(--surface-2);
       }
+
       table.rtable td {
-        display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
-        padding: 2px 0; border: 0; font-size: 13px;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 2px 0;
+        border: 0;
+        font-size: 13px;
+        min-width: 0;
       }
+
       table.rtable td[data-lbl]::before {
-        content: attr(data-lbl); color: var(--mute); font-size: 11.5px; font-weight: 600;
-        flex-shrink: 0; padding-top: 1px;
+        content: attr(data-lbl);
+        color: var(--mute);
+        font-size: 11.5px;
+        font-weight: 600;
+        flex-shrink: 0;
+        padding-top: 1px;
       }
-      table.rtable td[data-lbl] > div, table.rtable td[data-lbl] > span { text-align: right; }
+
+      table.rtable td[data-lbl]>div,
+      table.rtable td[data-lbl]>span {
+        text-align: right;
+      }
+
       table.rtable td.cell-head {
         order: -1;
-        display: flex; justify-content: space-between; align-items: center; gap: 8px;
-        padding-bottom: 6px; margin-bottom: 2px; border-bottom: 1px solid var(--line);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        padding-bottom: 6px;
+        margin-bottom: 2px;
+        border-bottom: 1px solid var(--line);
       }
-      table.rtable td.cell-head::before { display: none; }
-      table.rtable td.cell-full { display: block; }
-      table.rtable td.cell-full::before { display: block; margin-bottom: 2px; }
-      table.rtable td.cell-full > div { text-align: left; }
+
+      table.rtable td.cell-head::before {
+        display: none;
+      }
+
+      table.rtable td.cell-full {
+        display: block;
+      }
+
+      table.rtable td.cell-full::before {
+        display: block;
+        margin-bottom: 2px;
+      }
+
+      table.rtable td.cell-full>div {
+        text-align: left;
+        overflow-wrap: anywhere;
+      }
     }
 
     /* Detail Panel & Charts */
     .detail-head {
-      display: flex; justify-content: space-between; gap: 10px; align-items: flex-start;
-      flex-wrap: wrap; margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--line);
     }
-    .detail-head h3 { margin: 0; font-size: 19px; font-weight: 800; line-height: 1.25; }
-    .detail-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+    .detail-head>div {
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    .detail-head h3 {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 800;
+      line-height: 1.25;
+    }
+
+    .detail-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
     .issues {
-      background: #fff7ed; border: 1px solid #fed7aa; border-radius: 12px;
-      padding: 10px 12px; font-size: 13px; margin-bottom: 12px;
+      background: #fff7ed;
+      border: 1px solid #fed7aa;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 13px;
+      margin-bottom: 12px;
     }
-    .chart-panel { background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 14px; }
+
+    .chart-panel {
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
     .chart-bar {
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-      gap: 8px 12px; margin-bottom: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 12px;
+      margin-bottom: 10px;
     }
-    .chart-views { display: flex; flex-wrap: wrap; gap: 6px; }
+
+    .chart-views {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
     .chart-views button {
-      border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink);
-      border-radius: 999px; padding: 6px 12px; font-size: 12.5px; font-weight: 600;
-      white-space: nowrap; flex-shrink: 0; transition: all 0.12s;
+      border: 1px solid var(--line-strong);
+      background: var(--surface);
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: all 0.12s;
     }
-    .chart-views button:hover { background: #e2e8f0; }
-    .chart-views button.on { background: var(--brand); color: #fff; border-color: var(--brand); }
+
+    .chart-views button:hover {
+      background: #e2e8f0;
+    }
+
+    .chart-views button.on {
+      background: var(--brand);
+      color: #fff;
+      border-color: var(--brand);
+    }
+
     .chart-ranges {
-      display: inline-flex; background: var(--surface); border: 1px solid var(--line-strong);
-      border-radius: 10px; padding: 2px; gap: 2px; flex-shrink: 0;
+      display: inline-flex;
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      border-radius: 10px;
+      padding: 2px;
+      gap: 2px;
+      flex-shrink: 0;
+      min-width: 0;
+      max-width: 100%;
     }
+
     .chart-ranges button {
-      border: 0; background: transparent; color: var(--mute); border-radius: 8px;
-      padding: 5px 9px; font-size: 11.5px; font-weight: 700; white-space: nowrap;
+      border: 0;
+      background: transparent;
+      color: var(--mute);
+      border-radius: 8px;
+      padding: 5px 9px;
+      font-size: 11.5px;
+      font-weight: 700;
+      white-space: nowrap;
     }
-    .chart-ranges button.on { background: var(--accent); color: #fff; }
+
+    .chart-ranges button.on {
+      background: var(--accent);
+      color: #fff;
+    }
+
     .chart-sub {
-      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px;
-      font-size: 11.5px; color: var(--mute); margin-bottom: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 4px 12px;
+      font-size: 11.5px;
+      color: var(--mute);
+      margin-bottom: 8px;
     }
-    .chartbox { position: relative; height: 250px; }
-    .chartbox.tall { height: 320px; }
-    .chartbox.single { height: 320px; }
+
+    .chartbox {
+      position: relative;
+      width: 100%;
+      min-width: 0;
+      max-width: 100%;
+      overflow: hidden;
+      height: 250px;
+    }
+
+    .chartbox.tall {
+      height: 390px;
+    }
+
+    .chartbox.single {
+      height: 320px;
+    }
+
     @media (max-width: 640px) {
-      .chart-panel { padding: 11px; }
-      .chart-views {
-        flex-wrap: nowrap; overflow-x: auto; width: 100%; padding-bottom: 3px;
-        -webkit-overflow-scrolling: touch; scrollbar-width: none;
+      .chart-panel {
+        padding: 11px;
       }
-      .chart-views::-webkit-scrollbar { display: none; }
-      .chart-ranges { width: 100%; }
-      .chart-ranges button { flex: 1; padding: 6px 4px; }
-      .chartbox { height: 215px; }
-      .chartbox.tall { height: 270px; }
-      .chartbox.single { height: 255px; }
+
+      .chart-views {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+        padding-bottom: 3px;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+      }
+
+      .chart-views::-webkit-scrollbar {
+        display: none;
+      }
+
+      .chart-ranges {
+        width: 100%;
+      }
+
+      .chart-ranges button {
+        flex: 1;
+        padding: 6px 4px;
+      }
+
+      .chartbox {
+        height: 215px;
+      }
+
+      .chartbox.tall {
+        height: 270px;
+      }
+
+      .chartbox.single {
+        height: 255px;
+      }
     }
 
     /* Photos & Lightbox */
-    .thumbs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-    .thumbs img {
-      width: 56px; height: 56px; object-fit: cover; border-radius: 9px;
-      cursor: zoom-in; background: #e2e8f0; border: 1px solid var(--line);
+    .thumbs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
     }
-    .gallery img { width: 96px; height: 96px; }
-    @media (max-width: 640px) { .gallery img { width: 82px; height: 82px; } }
+
+    .thumbs img {
+      width: 56px;
+      height: 56px;
+      object-fit: cover;
+      border-radius: 9px;
+      cursor: zoom-in;
+      background: #e2e8f0;
+      border: 1px solid var(--line);
+    }
+
+    .thumbs[hidden] {
+      display: none;
+    }
+
+    /* Collapsed photo rounds: show upload time, tap to reveal the photos */
+    .phblock {
+      margin-top: 6px;
+      min-width: 0;
+    }
+
+    .ph-toggle {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+      max-width: 100%;
+      text-align: left;
+      background: #eef2ff;
+      color: #3730a3;
+      border: 1px solid #c7d2fe;
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-size: 12.5px;
+      font-weight: 600;
+      line-height: 1.35;
+      transition: background 0.12s;
+    }
+
+    .ph-toggle:hover {
+      background: #e0e7ff;
+    }
+
+    .ph-toggle span {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .ph-toggle .chev {
+      font-style: normal;
+      flex-shrink: 0;
+      transition: transform 0.15s;
+    }
+
+    .ph-toggle.open {
+      background: #e0e7ff;
+      border-color: #a5b4fc;
+    }
+
+    .ph-toggle.open .chev {
+      transform: rotate(180deg);
+    }
+
+    .ph-list {
+      display: grid;
+      gap: 2px;
+    }
+
+    .ph-list .thumbs img {
+      width: 84px;
+      height: 84px;
+    }
+
+    .ph-picker-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 8px 12px;
+    }
+
+    .ph-picker-label {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .ph-picker-sel {
+      flex: 1 1 240px;
+      min-width: 0;
+      min-height: 38px;
+      padding: 6px 10px;
+      font-size: 13.5px;
+      font-weight: 600;
+      border-radius: 10px;
+      background: var(--surface);
+    }
+
+    .ph-picked {
+      margin-top: 8px;
+      padding: 10px 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+    }
+
+    .ph-picked .thumbs {
+      margin-top: 0;
+      gap: 8px;
+    }
+
+    .ph-picked .thumbs img {
+      width: 88px;
+      height: 88px;
+    }
+
+    @media (max-width: 640px) {
+      .ph-picker-bar {
+        padding: 8px 10px;
+      }
+
+      .ph-picker-sel {
+        flex: 1 1 100%;
+        font-size: 15px;
+      }
+
+      .ph-picked .thumbs img {
+        width: 78px;
+        height: 78px;
+      }
+    }
+
+    .gallery {
+      margin-bottom: 14px;
+    }
+
+    .gallery-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 4px 10px;
+      margin-bottom: 8px;
+    }
+
+    .gallery-head b {
+      font-size: 13px;
+      color: var(--ink);
+    }
+
+    .gallery-meta {
+      font-size: 11.5px;
+      color: var(--mute);
+      font-weight: 500;
+    }
+
+    .gallery-strip {
+      display: flex;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      gap: 10px;
+      padding: 2px 2px 8px;
+      scroll-snap-type: x proximity;
+      min-width: 0;
+      max-width: 100%;
+      scrollbar-width: thin;
+      scrollbar-color: #cbd5e1 transparent;
+    }
+
+    .gallery-strip::-webkit-scrollbar {
+      height: 6px;
+    }
+
+    .gallery-strip::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 999px;
+    }
+
+    .gallery-card {
+      flex: 0 0 124px;
+      width: 124px;
+      scroll-snap-align: start;
+      background: var(--surface-2);
+      color: inherit;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      overflow: hidden;
+      cursor: zoom-in;
+      display: flex;
+      flex-direction: column;
+      margin: 0;
+      padding: 0;
+      text-align: left;
+      appearance: none;
+      -webkit-appearance: none;
+      transition: transform 0.12s, box-shadow 0.12s, border-color 0.12s;
+    }
+
+    .gallery-card:hover {
+      transform: translateY(-1px);
+      border-color: var(--line-strong);
+      box-shadow: 0 4px 10px rgba(15, 23, 42, 0.08);
+    }
+
+    .gallery-card img {
+      width: 100%;
+      height: 92px;
+      object-fit: cover;
+      display: block;
+      background: #e2e8f0;
+      border: 0;
+      border-radius: 0;
+    }
+
+    .gallery-cap {
+      padding: 6px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      background: var(--surface);
+      border-top: 1px solid var(--line);
+    }
+
+    .gallery-cap .g-date {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .gallery-cap .g-time {
+      font-family: var(--font-num);
+      font-size: 10.5px;
+      color: var(--mute);
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    @media (max-width: 640px) {
+      .gallery-card {
+        flex: 0 0 118px;
+        width: 118px;
+      }
+
+      .gallery-card img {
+        height: 86px;
+      }
+    }
 
     #lightbox {
-      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.92); backdrop-filter: blur(4px);
-      z-index: 50; display: none; align-items: center; justify-content: center;
-      padding: 20px; flex-direction: column; gap: 12px;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.92);
+      backdrop-filter: blur(4px);
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      flex-direction: column;
+      gap: 10px;
     }
-    #lightbox img { max-width: 100%; max-height: 78vh; border-radius: 12px; box-shadow: var(--shadow-lg); }
+
+    #lightbox img {
+      max-width: 100%;
+      max-height: 72vh;
+      border-radius: 12px;
+      box-shadow: var(--shadow-lg);
+    }
+
+    #lbMeta {
+      color: #f8fafc;
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 10px;
+      padding: 7px 14px;
+      font-size: 13px;
+      line-height: 1.4;
+      text-align: center;
+      max-width: min(520px, 92vw);
+      display: none;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 4px 12px;
+    }
+
+    #lbMeta .lb-when {
+      font-weight: 700;
+    }
+
+    #lbMeta .lb-insp {
+      color: #cbd5e1;
+      font-size: 12.5px;
+    }
+
     #lbClose {
-      position: absolute; top: calc(14px + env(safe-area-inset-top)); right: 16px;
-      background: rgba(255, 255, 255, 0.16); color: #fff; border: 0;
-      border-radius: 999px; padding: 8px 14px; font-weight: 700; font-size: 13px;
+      position: absolute;
+      top: calc(14px + env(safe-area-inset-top));
+      right: 16px;
+      background: rgba(255, 255, 255, 0.16);
+      color: #fff;
+      border: 0;
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-weight: 700;
+      font-size: 13px;
     }
-    #lbLink { color: #e2e8f0; font-size: 13.5px; text-decoration: underline; }
+
+    #lbLink {
+      color: #e2e8f0;
+      font-size: 13.5px;
+      text-decoration: underline;
+    }
 
     /* Weekly Inspection Schedule */
     .sched-now {
-      display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 12px;
       background: linear-gradient(135deg, #ecfdf5, #f0fdf4);
-      border: 1.5px solid #a7f3d0; border-radius: 12px;
-      padding: 10px 14px; margin-bottom: 12px; font-size: 13px;
+      border: 1.5px solid #a7f3d0;
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+      font-size: 13px;
     }
+
     .sched-now .dot {
-      width: 8px; height: 8px; border-radius: 50%; background: var(--normal);
-      display: inline-block; box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.22);
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--normal);
+      display: inline-block;
+      box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.22);
     }
-    .sched-wrap { overflow-x: auto; }
+
+    .sched-wrap {
+      overflow-x: auto;
+    }
+
     table.sched {
-      width: 100%; border-collapse: separate; border-spacing: 0;
-      border: 1px solid var(--line); border-radius: 12px; overflow: hidden; font-size: 13px;
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      overflow: hidden;
+      font-size: 13px;
     }
+
     table.sched th {
-      padding: 10px 12px; text-align: left; font-size: 12.5px; font-weight: 700;
-      border-bottom: 1.5px solid var(--line); border-right: 1px solid var(--line);
-      background: var(--surface-2); color: var(--ink);
+      padding: 10px 12px;
+      text-align: left;
+      font-size: 12.5px;
+      font-weight: 700;
+      border-bottom: 1.5px solid var(--line);
+      border-right: 1px solid var(--line);
+      background: var(--surface-2);
+      color: var(--ink);
     }
-    table.sched th:last-child { border-right: 0; }
-    table.sched th small { display: block; font-weight: 500; font-family: var(--font-num); font-size: 11px; color: var(--mute); margin-top: 2px; }
-    table.sched th.sh-m { background: #eff6ff; color: #1e40af; }
-    table.sched th.sh-a { background: #eef2ff; color: #3730a3; }
-    table.sched th.sh-n { background: #f1f5f9; color: #334155; }
+
+    table.sched th:last-child {
+      border-right: 0;
+    }
+
+    table.sched th small {
+      display: block;
+      font-weight: 500;
+      font-family: var(--font-num);
+      font-size: 11px;
+      color: var(--mute);
+      margin-top: 2px;
+    }
+
+    table.sched th.sh-m {
+      background: #eff6ff;
+      color: #1e40af;
+    }
+
+    table.sched th.sh-a {
+      background: #eef2ff;
+      color: #3730a3;
+    }
+
+    table.sched th.sh-n {
+      background: #f1f5f9;
+      color: #334155;
+    }
+
     table.sched td {
-      padding: 10px 12px; vertical-align: top;
-      border-bottom: 1px solid var(--line); border-right: 1px solid var(--line);
+      padding: 10px 12px;
+      vertical-align: top;
+      border-bottom: 1px solid var(--line);
+      border-right: 1px solid var(--line);
       background: var(--surface);
     }
-    table.sched tr:last-child td { border-bottom: 0; }
-    table.sched td:last-child { border-right: 0; }
-    table.sched td.day-col { width: 118px; white-space: nowrap; font-weight: 700; background: var(--surface-2); }
-    table.sched tr.is-today td { background: #fafdfb; }
-    table.sched tr.is-today td.day-col { background: #ecfdf5; }
+
+    table.sched tr:last-child td {
+      border-bottom: 0;
+    }
+
+    table.sched td:last-child {
+      border-right: 0;
+    }
+
+    table.sched td.day-col {
+      width: 118px;
+      white-space: nowrap;
+      font-weight: 700;
+      background: var(--surface-2);
+    }
+
+    table.sched tr.is-today td {
+      background: #fafdfb;
+    }
+
+    table.sched tr.is-today td.day-col {
+      background: #ecfdf5;
+    }
+
     table.sched td.is-active {
       background: #ecfdf5 !important;
       box-shadow: inset 0 0 0 2px var(--normal);
     }
+
     table.sched td.all-day {
-      background: #fff7ed; color: #9a3412; font-weight: 700;
-      text-align: center; vertical-align: middle; padding: 13px 12px;
+      background: #fff7ed;
+      color: #9a3412;
+      font-weight: 700;
+      text-align: center;
+      vertical-align: middle;
+      padding: 13px 12px;
     }
-    table.sched tr.is-empty td { color: #94a3b8; padding: 7px 12px; }
+
+    table.sched tr.is-empty td {
+      color: #94a3b8;
+      padding: 7px 12px;
+    }
 
     .day-pill {
-      display: inline-flex; align-items: center; gap: 6px;
-      padding: 4px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
     }
-    .d-mon { background: #fef9c3; color: #854d0e; }
-    .d-tue { background: #fce7f3; color: #9d174d; }
-    .d-wed { background: #dcfce7; color: #166534; }
-    .d-thu { background: #ffedd5; color: #9a3412; }
-    .d-fri { background: #e0f2fe; color: #075985; }
-    .d-sat { background: #ede9fe; color: #5b21b6; }
-    .d-sun { background: #ffe4e6; color: #9f1239; }
+
+    .d-mon {
+      background: #fef9c3;
+      color: #854d0e;
+    }
+
+    .d-tue {
+      background: #fce7f3;
+      color: #9d174d;
+    }
+
+    .d-wed {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .d-thu {
+      background: #ffedd5;
+      color: #9a3412;
+    }
+
+    .d-fri {
+      background: #e0f2fe;
+      color: #075985;
+    }
+
+    .d-sat {
+      background: #ede9fe;
+      color: #5b21b6;
+    }
+
+    .d-sun {
+      background: #ffe4e6;
+      color: #9f1239;
+    }
+
     .today-tag {
-      display: inline-block; margin-top: 4px; font-size: 10.5px; font-weight: 800;
+      display: inline-block;
+      margin-top: 4px;
+      font-size: 10.5px;
+      font-weight: 800;
       color: var(--normal);
     }
+
     .now-badge {
-      display: inline-block; margin-bottom: 6px; padding: 2px 8px; border-radius: 999px;
-      background: var(--normal); color: #fff; font-size: 10.5px; font-weight: 700;
+      display: inline-block;
+      margin-bottom: 6px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--normal);
+      color: #fff;
+      font-size: 10.5px;
+      font-weight: 700;
     }
 
-    .sch-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+    .sch-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
     .sch-chip {
-      display: inline-flex; align-items: center; gap: 5px;
-      padding: 4px 9px; border-radius: 8px; font-size: 12px; font-weight: 600;
-      background: var(--surface-2); color: var(--ink); border: 1px solid var(--line);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--surface-2);
+      color: var(--ink);
+      border: 1px solid var(--line);
       line-height: 1.3;
     }
-    .sch-chip.link { cursor: pointer; transition: background 0.12s, border-color 0.12s; }
-    .sch-chip.link:hover { background: #e0e7ff; border-color: #818cf8; color: #312e81; }
-    .sch-chip .st { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
-    .sch-chip .st.ok { background: var(--normal); }
-    .sch-chip .st.warn { background: var(--warning); }
-    .sch-chip .st.crit { background: var(--critical); }
-    .sch-chip .st.stby { background: var(--standby); }
-    .sch-chip .st.none { background: #cbd5e1; }
+
+    .sch-chip.link {
+      cursor: pointer;
+      transition: background 0.12s, border-color 0.12s;
+    }
+
+    .sch-chip.link:hover {
+      background: #e0e7ff;
+      border-color: #818cf8;
+      color: #312e81;
+    }
+
+    .sch-chip.link.on {
+      background: var(--brand);
+      border-color: var(--brand);
+      color: #fff;
+    }
+
+    .sch-chip .cnt {
+      font-family: var(--font-num);
+      font-size: 10.5px;
+      font-weight: 700;
+      opacity: 0.72;
+    }
+
+    .sched-drawer {
+      margin-top: 12px;
+      padding: 13px 14px;
+      border-radius: 13px;
+      background: #f8fafc;
+      border: 1.5px solid #cbd5e1;
+      display: grid;
+      gap: 10px;
+    }
+
+    .sched-drawer-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .sched-drawer-head h3 {
+      margin: 0;
+      font-size: 14.5px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    .sched-drawer-head .sub {
+      font-size: 12px;
+      color: var(--mute);
+      margin-top: 2px;
+    }
+
+    .sched-drawer-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .sched-zone-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .sched-zone-title {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--mute);
+      margin-bottom: 5px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .sched-mgrid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(210px, 100%), 1fr));
+      gap: 6px;
+    }
+
+    .sched-mitem {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      cursor: pointer;
+      transition: background 0.12s, border-color 0.12s, transform 0.1s;
+      min-width: 0;
+    }
+
+    .sched-mitem:hover {
+      background: #eef2ff;
+      border-color: #818cf8;
+      transform: translateY(-1px);
+    }
+
+    .sched-mitem.sel {
+      border-color: var(--info);
+      box-shadow: 0 0 0 1px var(--info);
+    }
+
+    .sched-mitem .left {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .sched-mitem .name {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .sched-mitem .when {
+      font-size: 10.5px;
+      color: var(--mute);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .zone-sec {
+      margin-bottom: 10px;
+    }
+
+    .zone-sec:last-child {
+      margin-bottom: 0;
+    }
+
+    .zone-sec-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--mute);
+      margin: 0 0 6px;
+    }
+
+    .sch-chip .st {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .sch-chip .st.ok {
+      background: var(--normal);
+    }
+
+    .sch-chip .st.warn {
+      background: var(--warning);
+    }
+
+    .sch-chip .st.crit {
+      background: var(--critical);
+    }
+
+    .sch-chip .st.stby {
+      background: var(--standby);
+    }
+
+    .sch-chip .st.none {
+      background: #cbd5e1;
+    }
 
     .sched-foot {
-      margin-top: 12px; padding: 10px 13px; border-radius: 11px;
-      background: var(--surface-2); border: 1px solid var(--line);
-      font-size: 12.5px; color: var(--mute); display: grid; gap: 6px;
+      margin-top: 12px;
+      padding: 10px 13px;
+      border-radius: 11px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      font-size: 12.5px;
+      color: var(--mute);
+      display: grid;
+      gap: 6px;
     }
-    .sched-shifts { display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--ink); font-size: 12px; }
-    .sched-shifts b { font-weight: 700; }
+
+    .sched-shifts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 14px;
+      color: var(--ink);
+      font-size: 12px;
+    }
+
+    .sched-shifts b {
+      font-weight: 700;
+    }
 
     /* Mobile: turn schedule rows into clean day cards */
     @media (max-width: 780px) {
-      .sched-now { flex-direction: column; align-items: flex-start; gap: 8px; padding: 10px 12px; }
-      table.sched { border: 0; border-radius: 0; overflow: visible; }
-      table.sched thead { display: none; }
-      table.sched, table.sched tbody { display: block; }
-      table.sched tbody { display: grid; gap: 9px; }
-      table.sched tr {
-        display: grid; border: 1px solid var(--line); border-radius: 13px;
-        overflow: hidden; background: var(--surface);
+      .sched-now {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+        padding: 10px 12px;
       }
-      table.sched tr.is-today { border-color: var(--normal); box-shadow: 0 0 0 1px var(--normal); }
-      table.sched td { border-right: 0; border-bottom: 1px solid #f1f5f9; padding: 9px 11px; }
+
+      table.sched {
+        border: 0;
+        border-radius: 0;
+        overflow: visible;
+      }
+
+      table.sched thead {
+        display: none;
+      }
+
+      table.sched,
+      table.sched tbody {
+        display: block;
+      }
+
+      table.sched tbody {
+        display: grid;
+        gap: 9px;
+      }
+
+      table.sched tr {
+        display: grid;
+        border: 1px solid var(--line);
+        border-radius: 13px;
+        overflow: hidden;
+        background: var(--surface);
+      }
+
+      table.sched tr.is-today {
+        border-color: var(--normal);
+        box-shadow: 0 0 0 1px var(--normal);
+      }
+
+      table.sched td {
+        border-right: 0;
+        border-bottom: 1px solid #f1f5f9;
+        padding: 9px 11px;
+      }
+
       table.sched td.day-col {
-        width: auto; display: flex; align-items: center; justify-content: space-between;
+        width: auto;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
         border-bottom: 1px solid var(--line);
       }
+
       table.sched td.sh-cell::before {
-        content: attr(data-shift); display: block;
-        font-size: 11.5px; font-weight: 700; color: var(--mute); margin-bottom: 5px;
+        content: attr(data-shift);
+        display: block;
+        font-size: 11.5px;
+        font-weight: 700;
+        color: var(--mute);
+        margin-bottom: 5px;
       }
-      table.sched tr.is-empty td.sh-cell { display: none; }
-      table.sched tr.is-empty td.day-col::after { content: 'ไม่มีรายการหลัก'; font-size: 11.5px; font-weight: 500; color: #94a3b8; }
-      table.sched td.all-day { text-align: left; }
+
+      table.sched tr.is-empty td.sh-cell {
+        display: none;
+      }
+
+      table.sched tr.is-empty td.day-col::after {
+        content: 'ไม่มีรายการหลัก';
+        font-size: 11.5px;
+        font-weight: 500;
+        color: #94a3b8;
+      }
+
+      table.sched td.all-day {
+        text-align: left;
+      }
     }
   </style>
 </head>
@@ -407,9 +1575,10 @@
 
   <main id="app" class="dash-shell"></main>
 
-  <div id="lightbox">
+  <div id="lightbox" role="dialog" aria-modal="true" aria-label="ดูรูปถ่ายขยาย">
     <button type="button" id="lbClose">✕ ปิด</button>
     <img id="lbImg" alt="">
+    <div id="lbMeta"></div>
     <a id="lbLink" target="_blank" rel="noopener">เปิดรูปต้นฉบับใน Google Drive ↗</a>
   </div>
 
@@ -421,7 +1590,7 @@
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const getSystem = id => SYSTEMS.find(s => s.id === id);
     const fieldsOf = sys => sys.groups.flatMap(g => g.fields);
-    const LV_TH = { fault: 'ขัดข้อง (F)', critical: 'วิกฤต', warning: 'เฝ้าระวัง', normal: 'ปกติ', standby: 'หยุดรอ (S)', none: 'ยังไม่เคยตรวจ' };
+    const LV_TH = { fault: 'ขัดข้อง (F)', critical: 'เกินเกณฑ์', warning: 'ค่าเริ่มผิดปกติ', normal: 'ปกติ', standby: 'หยุดรอ (S)', none: 'ยังไม่เคยตรวจ' };
     const LV_RANK = { fault: 4, critical: 3, warning: 2, normal: 1, standby: 0, none: -1 };
     const LV_COLOR = { fault: '#881337', critical: '#e11d48', warning: '#d97706', normal: '#059669', standby: '#64748b', none: '#cbd5e1' };
     const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -433,12 +1602,78 @@
     const thHHMM = ms => ms ? new Date(ms).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) : '';
     const ago = n => n <= 0 ? 'วันนี้' : n + ' วันที่แล้ว';
     const driveId = url => (String(url).match(/\/d\/([\w-]+)/) || [])[1];
-    const thumbs = (urls, big) => (urls || []).map(driveId).filter(Boolean).map(id =>
-      `<img loading="lazy" src="https://drive.google.com/thumbnail?id=${id}&sz=w${big ? 300 : 160}" data-photo="${id}" alt="รูป">`).join('');
+    const photoMeta = rec => {
+      if (!rec) return { date: '', time: '', insp: '', caption: '' };
+      const date = rec.date ? thDate(rec.date) : '';
+      const time = rec.receivedAt ? thTime(rec.receivedAt) : '';
+      const insp = rec.inspector || '';
+      const parts = [];
+      if (date || time) parts.push([date, time].filter(Boolean).join(' · '));
+      if (insp) parts.push('ผู้ตรวจ ' + insp);
+      return { date, time, insp, caption: parts.join(' · ') };
+    };
+    const thumbs = (urls, big, rec) => {
+      const meta = photoMeta(rec);
+      const attrs = `data-date="${esc(meta.date)}" data-time="${esc(meta.time)}" data-insp="${esc(meta.insp)}" data-caption="${esc(meta.caption)}"${meta.caption ? ` title="${esc(meta.caption)}"` : ''}`;
+      return (urls || []).map(driveId).filter(Boolean).map(id =>
+        `<img loading="lazy" src="https://drive.google.com/thumbnail?id=${id}&sz=w${big ? 300 : 160}" data-photo="${id}" ${attrs} alt="${esc(meta.caption || 'รูป')}">`).join('');
+    };
+
+    // Collapsed-by-default photo block: shows upload date/time, tap to reveal thumbnails
+    const photoToggle = (rec, opts = {}) => {
+      const urls = (rec.photos || []).map(driveId).filter(Boolean);
+      if (!urls.length) return '';
+      const meta = photoMeta(rec);
+      const when = [meta.date, meta.time].filter(Boolean).join(' · ');
+      const label = `📷 ${urls.length} รูป${when ? ' · อัปโหลด ' + when : ''}${opts.insp && meta.insp ? ' · ' + meta.insp : ''}`;
+      return `<div class="phblock"><button type="button" class="ph-toggle" data-phtoggle aria-expanded="false"><span>${esc(label)}</span><i class="chev">▾</i></button><div class="thumbs" hidden>${thumbs(rec.photos, !!opts.big, rec)}</div></div>`;
+    };
 
     const params = new URLSearchParams(location.search);
     const DEMO = params.get('demo') === '1' || !CONFIG.APPS_SCRIPT_URL;
-    const state = { period: 7, sys: 'all', sel: null, chartView: null, chartRange: 'all', records: [], latest: {}, byMachine: {}, charts: {}, error: '' };
+    const state = { period: 7, sys: 'all', schedGroup: null, sel: null, chartView: null, chartRange: 'all', photoRound: '', records: [], latest: {}, byMachine: {}, charts: {}, error: '' };
+
+    // ---------- pump sub-groups & map groups (separate pumps by inspection schedule) ----------
+    const PUMP_GROUPS = [
+      {
+        id: 'pump_water', name: 'ปั๊มระบบน้ำ',
+        match: m => m.systemId === 'pump' && (
+          m.zone === 'WaterPlant' ||
+          m.zone === 'Cooling Block1,3' ||
+          (m.zone === 'LiftPump' && !m.name.includes('ขี้เถ้า'))
+        )
+      },
+      {
+        id: 'pump_outside', name: 'ปั๊มโซนนอก',
+        match: m => m.systemId === 'pump' && m.zone === 'Pump Zoneนอก'
+      },
+      {
+        id: 'pump_block2', name: 'ปั๊ม Block 2',
+        match: m => m.systemId === 'pump' && m.zone === 'Block2'
+      },
+      {
+        id: 'pump_ash', name: 'ปั๊มระบบขี้เถ้า',
+        match: m => m.systemId === 'pump' && (
+          m.zone.startsWith('Ash') ||
+          (m.zone === 'LiftPump' && m.name.includes('ขี้เถ้า'))
+        )
+      }
+    ];
+    const MAP_GROUPS = SYSTEMS.flatMap(s =>
+      s.id === 'pump'
+        ? PUMP_GROUPS
+        : [{ id: s.id, name: s.name, match: m => m.systemId === s.id }]
+    );
+    const getMapGroup = id => MAP_GROUPS.find(g => g.id === id);
+    const machinesInGroup = id => {
+      if (id === 'all') return MACHINES;
+      const g = getMapGroup(id);
+      return g ? MACHINES.filter(g.match) : [];
+    };
+    const groupNameOf = m => {
+      const g = MAP_GROUPS.find(x => x.match(m));
+      return g ? g.name : (getSystem(m.systemId)?.name || m.systemId);
+    };
 
     // ---------- weekly schedule (ฤดูหีบ 2569/70) ----------
     const SHIFTS = [
@@ -447,36 +1682,48 @@
       { key: 'n', icon: '🌙', name: 'กะดึก', time: '00.00–08.00 น.', cls: 'sh-n' }
     ];
     const WEEKLY_SCHEDULE = [
-      { dow: 1, day: 'จันทร์', cls: 'd-mon',
+      {
+        dow: 1, day: 'จันทร์', cls: 'd-mon',
         m: ['A1', 'A2', 'A3', 'A4', 'A5', 'SC11/0', 'SC11/1', 'BC12/0', 'BC12/3', 'BC12/4'],
         a: ['ปั๊มระบบน้ำ', 'ปั๊มโซนนอก'],
-        n: ['ระบบพัดลม', 'ปั๊มลม'] },
-      { dow: 2, day: 'อังคาร', cls: 'd-tue',
-        m: ['BC14', 'BC15/0', 'BC15/1', 'BC15/2', 'BC24'],
+        n: ['ระบบพัดลม', 'ปั๊มลม']
+      },
+      {
+        dow: 2, day: 'อังคาร', cls: 'd-tue',
+        m: ['BC14', 'BC15/0', 'BC15/1', 'BC15/2', 'BC15/3', 'BC15/4', 'BC19', 'BC24'],
         a: ['ปั๊ม Block 2', 'ปั๊มระบบขี้เถ้า'],
-        n: ['ระบบ Boiler Feed Pump', 'Stoker'] },
-      { dow: 3, day: 'พุธ', cls: 'd-wed',
+        n: ['ระบบ Boiler Feed Pump', 'Stoker']
+      },
+      {
+        dow: 3, day: 'พุธ', cls: 'd-wed',
         m: ['BC16', 'BC17', 'BC18', 'ใบปาดหน้าเตา', 'Air compressor'],
         a: ['SC01', 'SC02', 'BC03', 'BC04', 'BC05', 'BC06', 'BC07', 'SC08', 'BC09/0', 'BC09/1', 'BC10', 'BC13'],
-        n: ['ระบบ Bagasse Feeder', 'Modulate Air Damper'] },
+        n: ['ระบบ Bagasse Feeder', 'Modulate Air Damper']
+      },
       { dow: 4, day: 'พฤหัสบดี', cls: 'd-thu', allDay: '🧹 ทำความสะอาดบริเวณรอบแผนก จัดเก็บเครื่องมืออุปกรณ์' },
       { dow: 5, day: 'ศุกร์', cls: 'd-fri' },
       { dow: 6, day: 'เสาร์', cls: 'd-sat' },
       { dow: 0, day: 'อาทิตย์', cls: 'd-sun' }
     ];
 
-    // Map schedule labels to a machine in MACHINES or a system tab for quick jump
+    // Map schedule labels to a machine in MACHINES or a map group for quick inspection & jump
     const MACHINE_BY_CODE = (() => {
       const map = {};
       MACHINES.forEach(m => { map[m.name.toUpperCase().replace(/[\s-]+/g, '')] = m; });
       return map;
     })();
     const SCHED_SYS_MAP = {
-      'ปั๊มระบบน้ำ': 'pump', 'ปั๊มโซนนอก': 'pump', 'ปั๊ม Block 2': 'pump', 'ปั๊มระบบขี้เถ้า': 'pump',
+      'ปั๊มระบบน้ำ': 'pump_water', 'ปั๊มโซนนอก': 'pump_outside', 'ปั๊ม Block 2': 'pump_block2', 'ปั๊มระบบขี้เถ้า': 'pump_ash',
       'ระบบพัดลม': 'fan', 'ปั๊มลม': 'aircomp', 'Air compressor': 'aircomp',
       'ระบบ Boiler Feed Pump': 'bfp', 'Stoker': 'stoker', 'ระบบ Bagasse Feeder': 'bgfd',
       'ใบปาดหน้าเตา': 'slat'
     };
+    const dotClass = lv => lv === 'normal' ? 'ok' : lv === 'warning' ? 'warn' : (lv === 'critical' || lv === 'fault') ? 'crit' : lv === 'standby' ? 'stby' : 'none';
+    function worstLevelOf(ms) {
+      let best = 'none';
+      ms.forEach(m => { const lv = levelFor(m.id); if (LV_RANK[lv] > LV_RANK[best]) best = lv; });
+      return best;
+    }
     function currentShiftKey() {
       const h = new Date().getHours();
       return h >= 8 && h < 16 ? 'm' : h >= 16 ? 'a' : 'n';
@@ -485,12 +1732,50 @@
       const m = MACHINE_BY_CODE[label.toUpperCase().replace(/[\s-]+/g, '')];
       if (m) {
         const lv = levelFor(m.id);
-        const stCls = lv === 'normal' ? 'ok' : lv === 'warning' ? 'warn' : (lv === 'critical' || lv === 'fault') ? 'crit' : lv === 'standby' ? 'stby' : 'none';
-        return `<span class="sch-chip link" data-m="${esc(m.id)}" title="ดูรายละเอียด ${esc(m.name)} (${LV_TH[lv]})"><i class="st ${stCls}"></i>${esc(label)}</span>`;
+        return `<span class="sch-chip link" data-m="${esc(m.id)}" title="ดูรายละเอียด ${esc(m.name)} (${LV_TH[lv]})"><i class="st ${dotClass(lv)}"></i>${esc(label)}</span>`;
       }
-      const sysId = SCHED_SYS_MAP[label];
-      if (sysId) return `<span class="sch-chip link" data-sched-sys="${sysId}" title="ดูแผนผังกลุ่มนี้">${esc(label)}</span>`;
+      const grpId = SCHED_SYS_MAP[label];
+      if (grpId) {
+        const ms = machinesInGroup(grpId);
+        const lv = worstLevelOf(ms);
+        const isOn = state.schedGroup && state.schedGroup.id === grpId;
+        return `<span class="sch-chip link ${isOn ? 'on' : ''}" data-sched-sys="${grpId}" data-sched-lbl="${esc(label)}" title="กดเพื่อดูรายชื่อเครื่องในกลุ่ม ${esc(label)} (${ms.length} เครื่อง)"><i class="st ${dotClass(lv)}"></i>${esc(label)}<span class="cnt">(${ms.length})</span></span>`;
+      }
       return `<span class="sch-chip">${esc(label)}</span>`;
+    }
+    function renderSchedDrawer() {
+      if (!state.schedGroup) return '';
+      const grp = getMapGroup(state.schedGroup.id);
+      if (!grp) return '';
+      const ms = machinesInGroup(grp.id);
+      const freshN = ms.filter(m => !isStale(m.id)).length;
+      const byZone = new Map();
+      ms.forEach(m => { if (!byZone.has(m.zone)) byZone.set(m.zone, []); byZone.get(m.zone).push(m); });
+      const multiZone = byZone.size > 1;
+      return `<div class="sched-drawer" id="schedDrawer">
+        <div class="sched-drawer-head">
+          <div>
+            <h3>📋 เครื่องจักรในกลุ่ม: ${esc(state.schedGroup.label || grp.name)}</h3>
+            <div class="sub">ทั้งหมด <b class="num">${ms.length}</b> เครื่อง · ตรวจแล้วในรอบ ${state.period} วัน <b class="num">${freshN}/${ms.length}</b> · แตะชื่อเครื่องเพื่อดูกราฟ/รายละเอียด</div>
+          </div>
+          <div class="sched-drawer-actions">
+            <button type="button" class="btn btn-ghost btn-sm" id="btnJumpMap">ดูในแผนผัง ↓</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="btnCloseSchedGroup">ปิด ✕</button>
+          </div>
+        </div>
+        <div class="sched-zone-list">
+          ${[...byZone.entries()].map(([zone, list]) => `<div>
+            ${multiZone ? `<div class="sched-zone-title"><span>📍 โซน ${esc(zone)}</span><span class="num">(${list.length})</span></div>` : ''}
+            <div class="sched-mgrid">${list.map(m => {
+        const r = latestOf(m.id), lv = levelFor(m.id);
+        return `<div class="sched-mitem ${state.sel === m.id ? 'sel' : ''}" data-m="${esc(m.id)}" title="${esc(m.name)} · ${LV_TH[lv]}${r ? ` · ${thDate(r.date)} ${thTime(r.receivedAt)}` : ''}">
+                <span class="left"><i class="st ${dotClass(lv)}" style="width:8px;height:8px;border-radius:50%;flex-shrink:0;background:${LV_COLOR[lv]}"></i><span class="name">${esc(m.name)}</span></span>
+                <span class="when num">${r ? thShortDate(r.date) : 'ยังไม่ตรวจ'}</span>
+              </div>`;
+      }).join('')}</div>
+          </div>`).join('')}
+        </div>
+      </div>`;
     }
     function renderSchedule() {
       const todayDow = new Date().getDay(), activeSh = currentShiftKey();
@@ -498,7 +1783,7 @@
       const shiftInfo = SHIFTS.find(s => s.key === activeSh);
       const nowItems = todayRow?.allDay ? [todayRow.allDay] : (todayRow?.[activeSh] || []);
       return `<div class="card">
-        <h2 class="card-title">📅 ตารางตรวจสอบเครื่องจักร รายสัปดาห์ <small>ประจำฤดูหีบ 2569/70 · แตะชื่อเครื่องเพื่อดูสถานะ</small></h2>
+        <h2 class="card-title">📅 ตารางตรวจสอบเครื่องจักร รายสัปดาห์ <small>ประจำฤดูหีบ 2569/70 · แตะชื่อเครื่องหรือกลุ่มเพื่อดูรายชื่อและสถานะ</small></h2>
         <div class="sched-now">
           <span style="display:inline-flex;align-items:center;gap:7px;font-weight:700"><i class="dot"></i>ตอนนี้: วัน${todayRow.day} · ${shiftInfo.name} <span class="num muted" style="font-weight:500">(${shiftInfo.time})</span></span>
           <div class="sch-chips">${nowItems.length ? (todayRow.allDay ? `<b>${esc(todayRow.allDay)}</b>` : nowItems.map(renderSchedChip).join('')) : '<span class="muted">ไม่มีรอบตรวจหลักในกะนี้</span>'}</div>
@@ -511,27 +1796,28 @@
             </tr></thead>
             <tbody>
               ${WEEKLY_SCHEDULE.map(d => {
-                const isToday = d.dow === todayDow;
-                const isEmpty = !d.allDay && !d.m && !d.a && !d.n;
-                return `<tr class="${isToday ? 'is-today' : ''} ${isEmpty ? 'is-empty' : ''}">
+        const isToday = d.dow === todayDow;
+        const isEmpty = !d.allDay && !d.m && !d.a && !d.n;
+        return `<tr class="${isToday ? 'is-today' : ''} ${isEmpty ? 'is-empty' : ''}">
                   <td class="day-col">
                     <span class="day-pill ${d.cls}">${d.day}</span>
                     ${isToday ? '<div class="today-tag">● วันนี้</div>' : ''}
                   </td>
                   ${d.allDay ? `<td class="all-day ${isToday ? 'is-active' : ''}" colspan="3">${isToday ? '<div class="now-badge">กิจกรรมวันนี้</div><br>' : ''}${esc(d.allDay)}</td>`
-                    : SHIFTS.map(s => {
-                        const items = d[s.key] || [];
-                        const isAct = isToday && s.key === activeSh;
-                        return `<td class="sh-cell ${isAct ? 'is-active' : ''}" data-shift="${s.icon} ${s.name} (${s.time})">
+            : SHIFTS.map(s => {
+              const items = d[s.key] || [];
+              const isAct = isToday && s.key === activeSh;
+              return `<td class="sh-cell ${isAct ? 'is-active' : ''}" data-shift="${s.icon} ${s.name} (${s.time})">
                           ${isAct ? '<span class="now-badge">กะปัจจุบัน</span>' : ''}
                           ${items.length ? `<div class="sch-chips">${items.map(renderSchedChip).join('')}</div>` : '<span class="muted">—</span>'}
                         </td>`;
-                      }).join('')}
+            }).join('')}
                 </tr>`;
-              }).join('')}
+      }).join('')}
             </tbody>
           </table>
         </div>
+        ${renderSchedDrawer()}
         <div class="sched-foot">
           <div class="sched-shifts">
             <span>☀️ <b>กะเช้า</b> <span class="num">08.00–16.00 น.</span></span>
@@ -543,7 +1829,6 @@
       </div>`;
     }
 
-    // ---------- evaluation (same rules as the form; used for demo data) ----------
     function evaluateField(f, val) {
       if (val === '' || val == null) return 'empty';
       if (f.type === 'check') return val === 'x' ? 'critical' : 'normal';
@@ -554,6 +1839,16 @@
       if (f.warnLt !== undefined && n < f.warnLt) return 'warning';
       return 'normal';
     }
+    function fieldReason(f, val) {
+      if (f.type === 'check') return f.badLabel || 'ผิดปกติ';
+      const n = parseFloat(val);
+      const u = f.unit ? ' ' + f.unit : '';
+      if (f.critGt !== undefined && n > f.critGt) return `>${f.critGt}${u}`;
+      if (f.warnGt !== undefined && n > f.warnGt) return `>${f.warnGt}${u}`;
+      if (f.critLt !== undefined && n < f.critLt) return `<${f.critLt}${u}`;
+      if (f.warnLt !== undefined && n < f.warnLt) return `<${f.warnLt}${u}`;
+      return '';
+    }
     function levelOf(sys, status, values) {
       if (status === 'S') return 'standby'; if (status === 'F') return 'fault';
       let w = 'normal';
@@ -563,7 +1858,9 @@
     function issuesOf(sys, values) {
       return fieldsOf(sys).map(f => {
         const l = evaluateField(f, values[f.key]); if (l !== 'critical' && l !== 'warning') return '';
-        return `${f.short || f.label} ${f.type === 'check' ? (f.badLabel || 'ผิดปกติ') : values[f.key] + (f.unit ? ' ' + f.unit : '')}`;
+        const valStr = f.type === 'check' ? (f.badLabel || 'ผิดปกติ') : values[f.key] + (f.unit ? ' ' + f.unit : '');
+        const reason = fieldReason(f, values[f.key]);
+        return `${f.short || f.label} ${valStr}${reason ? ` (${reason})` : ''}`;
       }).filter(Boolean).join('; ');
     }
 
@@ -623,7 +1920,15 @@
 
     function index() {
       state.byMachine = {}; state.latest = {};
-      state.records.forEach(r => (state.byMachine[r.machineId] ||= []).push(r));
+      state.records.forEach(r => {
+        // Re-evaluate status & issues from raw values using current SYSTEMS thresholds
+        const sys = getSystem(r.systemId);
+        if (sys && r.status === 'R' && r.values && Object.keys(r.values).length) {
+          r.level = levelOf(sys, r.status, r.values);
+          r.issues = issuesOf(sys, r.values);
+        }
+        (state.byMachine[r.machineId] ||= []).push(r);
+      });
       Object.entries(state.byMachine).forEach(([id, arr]) => {
         arr.sort((a, b) => a.date.localeCompare(b.date) || a.receivedAt - b.receivedAt);
         state.latest[id] = arr[arr.length - 1];
@@ -655,8 +1960,8 @@
         <div class="kpis">
           ${kpi('cover', `${fresh}<span style="font-size:16px" class="muted">/${total}</span>`, `ตรวจแล้วในรอบ ${state.period} วัน`, `${pct}% ของเครื่องทั้งหมด`, `<div class="prog"><i style="width:${pct}%"></i></div>`)}
           ${kpi('normal', counts.normal, 'ปกติ', 'สถานะล่าสุด')}
-          ${kpi('warning', counts.warning, 'เฝ้าระวัง', 'สถานะล่าสุด')}
-          ${kpi('critical', counts.critical, 'วิกฤต', 'สถานะล่าสุด')}
+          ${kpi('warning', counts.warning, 'ค่าเริ่มผิดปกติ', 'สถานะล่าสุด')}
+          ${kpi('critical', counts.critical, 'เกินเกณฑ์', 'สถานะล่าสุด')}
           ${kpi('fault', counts.fault, 'ขัดข้อง (F)', 'สถานะล่าสุด')}
           ${kpi('standby', counts.standby, 'หยุดรอ (S)', 'สถานะล่าสุด')}
           ${kpi('stale', staleN, `ค้างตรวจ`, `ยังไม่เคยตรวจ ${counts.none}`)}
@@ -666,11 +1971,23 @@
 
         <div class="card" id="mapCard">
           <h2 class="card-title">แผนผังเครื่องจักร <small>สีตามสถานะล่าสุด · เส้นประจาง = ค้างตรวจ</small></h2>
-          <div class="tabs">${[['all', 'ทั้งหมด'], ...SYSTEMS.map(s => [s.id, s.name])].map(([id, n]) => `<button data-sys="${id}" class="${state.sys === id ? 'on' : ''}">${esc(n)}</button>`).join('')}</div>
-          <div class="tiles">${MACHINES.filter(m => state.sys === 'all' || m.systemId === state.sys).map(m => {
+          <div class="tabs">${[['all', 'ทั้งหมด'], ...MAP_GROUPS.map(g => [g.id, g.name])].map(([id, n]) => `<button data-sys="${id}" class="${state.sys === id ? 'on' : ''}">${esc(n)}</button>`).join('')}</div>
+          ${(() => {
+          const list = machinesInGroup(state.sys);
+          const renderTile = m => {
             const r = latestOf(m.id), lv = levelFor(m.id);
             return `<div class="tile ${lv} ${isStale(m.id) && r ? 'stale' : ''} ${state.sel === m.id ? 'sel' : ''}" data-m="${esc(m.id)}" title="${esc(m.name)} · ${LV_TH[lv]}${r ? ` · ${thDate(r.date)} ${thTime(r.receivedAt)}` : ''}">
-              <b>${esc(m.name)}</b><span>${r ? `${thDate(r.date)}${r.receivedAt ? ' · ' + thTime(r.receivedAt) : ''}` : 'ยังไม่เคยตรวจ'}</span></div>`; }).join('')}</div>
+                <b>${esc(m.name)}</b><span>${r ? `${thDate(r.date)}${r.receivedAt ? ' · ' + thTime(r.receivedAt) : ''}` : 'ยังไม่เคยตรวจ'}</span></div>`;
+          };
+          if (state.sys.startsWith('pump_')) {
+            const byZone = new Map();
+            list.forEach(m => { if (!byZone.has(m.zone)) byZone.set(m.zone, []); byZone.get(m.zone).push(m); });
+            if (byZone.size > 1) {
+              return [...byZone.entries()].map(([z, ms]) => `<div class="zone-sec"><div class="zone-sec-title">📍 โซน ${esc(z)} (${ms.length})</div><div class="tiles">${ms.map(renderTile).join('')}</div></div>`).join('');
+            }
+          }
+          return `<div class="tiles">${list.map(renderTile).join('')}</div>`;
+        })()}
           <div class="legend">${['normal', 'warning', 'critical', 'fault', 'standby', 'none'].map(l => `<span><i style="background:${LV_COLOR[l]}"></i>${LV_TH[l]}</span>`).join('')}</div>
         </div>
 
@@ -684,11 +2001,13 @@
           <div class="card">
             <h2 class="card-title">ต้องติดตาม <small>${alerts.length} เครื่อง · แตะเพื่อดูแนวโน้ม</small></h2>
             <div class="scroll">${alerts.length ? `<table class="rtable"><thead><tr><th>เครื่อง</th><th>สถานะ</th><th>รายการผิดปกติ</th><th>ตรวจเมื่อ</th></tr></thead><tbody>
-              ${alerts.map(m => { const r = latestOf(m.id), lv = r.level; return `<tr class="click" data-m="${esc(m.id)}">
-                <td class="cell-head"><div><b>${esc(m.name)}</b><br><span class="muted" style="font-size:12px">${esc(getSystem(m.systemId).name)}</span></div></td>
+              ${alerts.map(m => {
+          const r = latestOf(m.id), lv = r.level; return `<tr class="click" data-m="${esc(m.id)}">
+                <td class="cell-head"><div><b>${esc(m.name)}</b><br><span class="muted" style="font-size:12px">${esc(groupNameOf(m))}</span></div></td>
                 <td data-lbl="สถานะ"><span class="badge ${lv}">${LV_TH[lv]}</span></td>
-                <td class="cell-full" data-lbl="รายละเอียด"><div>${esc(r.issues || '-')}${r.remark ? `<br><span class="muted">📝 ${esc(r.remark)}</span>` : ''}${r.photos?.length ? `<div class="thumbs">${thumbs(r.photos)}</div>` : ''}</div></td>
-                <td class="col-when" data-lbl="ตรวจเมื่อ"><div>${thDate(r.date)}${r.receivedAt ? ` <span class="num">${thTime(r.receivedAt)}</span>` : ''}<br><span class="muted" style="font-size:11.5px">${esc(r.inspector)} · ${ago(daysAgo(r.date))}</span></div></td></tr>`; }).join('')}
+                <td class="cell-full" data-lbl="รายละเอียด"><div>${esc(r.issues || '-')}${r.remark ? `<br><span class="muted">📝 ${esc(r.remark)}</span>` : ''}${photoToggle(r)}</div></td>
+                <td class="col-when" data-lbl="ตรวจเมื่อ"><div>${thDate(r.date)}${r.receivedAt ? ` <span class="num">${thTime(r.receivedAt)}</span>` : ''}<br><span class="muted" style="font-size:11.5px">${esc(r.inspector)} · ${ago(daysAgo(r.date))}</span></div></td></tr>`;
+        }).join('')}
               </tbody></table>` : `<div class="empty">🎉 ไม่มีเครื่องที่ต้องติดตาม</div>`}</div>
           </div>
         </div>
@@ -702,7 +2021,7 @@
               <td class="cell-head"><b>${esc(r.machine)}</b></td>
               <td data-lbl="ผู้ตรวจ">${esc(r.inspector)}</td>
               <td data-lbl="สถานะ"><span class="badge ${r.level}">${LV_TH[r.level] || esc(r.level)}</span></td>
-              <td class="cell-full" data-lbl="หมายเหตุ"><div>${esc(r.remark || r.issues || '-')}${r.photos?.length ? `<div class="thumbs">${thumbs(r.photos)}</div>` : ''}</div></td></tr>`).join('') || '<tr><td colspan="5" class="empty">ยังไม่มีข้อมูล</td></tr>'}
+              <td class="cell-full" data-lbl="หมายเหตุ"><div>${esc(r.remark || r.issues || '-')}${photoToggle(r)}</div></td></tr>`).join('') || '<tr><td colspan="5" class="empty">ยังไม่มีข้อมูล</td></tr>'}
           </tbody></table></div>
         </div>`;
 
@@ -712,11 +2031,11 @@
 
     function drawSystemChart() {
       const mobile = window.innerWidth < 640;
-      const labels = SYSTEMS.map(s => { const ms = MACHINES.filter(m => m.systemId === s.id); return `${s.name} (${ms.filter(m => !isStale(m.id)).length}/${ms.length})`; });
+      const labels = MAP_GROUPS.map(g => { const ms = MACHINES.filter(g.match); return `${g.name} (${ms.filter(m => !isStale(m.id)).length}/${ms.length})`; });
       const order = ['normal', 'warning', 'critical', 'fault', 'standby', 'none'];
       state.charts.sys = new Chart(document.getElementById('chSys'), {
         type: 'bar',
-        data: { labels, datasets: order.map(l => ({ label: LV_TH[l], backgroundColor: LV_COLOR[l], data: SYSTEMS.map(s => MACHINES.filter(m => m.systemId === s.id && levelFor(m.id) === l).length) })) },
+        data: { labels, datasets: order.map(l => ({ label: LV_TH[l], backgroundColor: LV_COLOR[l], data: MAP_GROUPS.map(g => MACHINES.filter(m => g.match(m) && levelFor(m.id) === l).length) })) },
         options: {
           indexAxis: 'y', responsive: true, maintainAspectRatio: false,
           scales: {
@@ -819,7 +2138,7 @@
         <div class="detail-head">
           <div>
             <h3>${esc(m.name)}</h3>
-            <div class="muted" style="font-size:13px">${esc(sys.name)} · โซน ${esc(m.zone)}</div>
+            <div class="muted" style="font-size:13px">${esc(groupNameOf(m))} · โซน ${esc(m.zone)}</div>
             <div style="margin-top:6px">${r ? `<span class="badge ${r.level}">${LV_TH[r.level]}</span> <span class="muted" style="font-size:12.5px">· ${thDate(r.date)}${r.receivedAt ? ' ' + thTime(r.receivedAt) : ''} (${ago(daysAgo(r.date))}) · ${esc(r.inspector)}</span>` : '<span class="badge none">ยังไม่เคยตรวจ</span>'}</div>
           </div>
           <div class="detail-actions">
@@ -828,7 +2147,32 @@
           </div>
         </div>
         ${r && (r.issues || r.remark) ? `<div class="issues">${r.issues ? '⚠ ' + esc(r.issues) : ''}${r.remark ? `<br>📝 ${esc(r.remark)}` : ''}</div>` : ''}
-        ${(() => { const withPh = [...allHist].reverse().filter(h => h.photos?.length).slice(0, 4); return withPh.length ? `<div class="gallery" style="margin-bottom:14px"><b style="font-size:13px">รูปถ่ายล่าสุด</b><div class="thumbs">${withPh.map(h => thumbs(h.photos, true)).join('')}</div></div>` : ''; })()}
+        ${(() => {
+          const rounds = [...allHist].reverse().filter(h => (h.photos || []).map(driveId).filter(Boolean).length);
+          if (!rounds.length) return '';
+          const totalN = rounds.reduce((s, h) => s + h.photos.map(driveId).filter(Boolean).length, 0);
+          const roundKey = (h, i) => String(h.id || i);
+          const selected = state.photoRound ? rounds.find((h, i) => roundKey(h, i) === state.photoRound) : null;
+          if (state.photoRound && !selected) state.photoRound = '';
+          return `<div class="gallery">
+            <div class="ph-picker-bar">
+              <span class="ph-picker-label">📷 รูปถ่าย <span class="gallery-meta">(${totalN} รูป · ${rounds.length} ครั้ง)</span></span>
+              <select id="selPhotoRound" class="ph-picker-sel" aria-label="เลือกวันและเวลาเพื่อดูรูปถ่าย">
+                <option value="">— เลือกวัน / เวลาเพื่อดูรูป —</option>
+                ${rounds.map((h, i) => {
+                  const n = h.photos.map(driveId).filter(Boolean).length;
+                  const meta = photoMeta(h);
+                  const when = [meta.date, meta.time].filter(Boolean).join(' · ');
+                  const lbl = `${when}${meta.insp ? ' · ' + meta.insp : ''} (${n} รูป)`;
+                  const k = roundKey(h, i);
+                  return `<option value="${esc(k)}" ${k === state.photoRound ? 'selected' : ''}>${esc(lbl)}</option>`;
+                }).join('')}
+              </select>
+              ${selected ? `<button type="button" class="btn btn-ghost btn-sm" id="btnHidePhoto">ซ่อน ✕</button>` : ''}
+            </div>
+            ${selected ? `<div class="ph-picked"><div class="thumbs">${thumbs(selected.photos, true, selected)}</div></div>` : ''}
+          </div>`;
+        })()}
         ${views.length ? `<div class="chart-panel">
           <div class="chart-bar">
             <div class="chart-views">${views.map(v => `<button type="button" data-cview="${esc(v.id)}" class="${v.id === activeView.id ? 'on' : ''}">${esc(v.label)}</button>`).join('')}</div>
@@ -846,7 +2190,7 @@
             <td data-lbl="ผู้ตรวจ">${esc(h.inspector)}</td>
             <td data-lbl="สถานะ"><span class="badge ${h.level}">${LV_TH[h.level] || esc(h.level)}</span></td>
             <td class="cell-full" data-lbl="รายการผิดปกติ"><div>${esc(h.issues || '-')}</div></td>
-            <td class="cell-full" data-lbl="หมายเหตุ"><div>${esc(h.remark || '-')}${h.photos?.length ? `<div class="thumbs">${thumbs(h.photos)}</div>` : ''}</div></td></tr>`).join('')}
+            <td class="cell-full" data-lbl="หมายเหตุ"><div>${esc(h.remark || '-')}${photoToggle(h)}</div></td></tr>`).join('')}
         </tbody></table></div>` : '<div class="empty">ยังไม่มีประวัติการตรวจในช่วงเวลานี้</div>'}
       </div>`;
       if (activeView && pts.length) drawUnifiedChart('chDetail', pts, activeView);
@@ -895,10 +2239,10 @@
       const critGts = [...new Set(yFields.map(f => f.critGt).filter(v => v !== undefined))];
       const warnLts = [...new Set(yFields.map(f => f.warnLt).filter(v => v !== undefined))];
       const critLts = [...new Set(yFields.map(f => f.critLt).filter(v => v !== undefined))];
-      if (warnGts.length === 1 && warnGts[0] !== critGts[0]) addLimit('เฝ้าระวัง >' + warnGts[0], warnGts[0], '#d97706');
-      if (critGts.length) { const c = Math.min(...critGts); addLimit('วิกฤต >' + c, c, '#e11d48'); }
-      if (warnLts.length) { const w = Math.max(...warnLts); addLimit('เฝ้าระวัง <' + w, w, '#d97706'); }
-      if (critLts.length) { const c = Math.max(...critLts); addLimit('วิกฤต <' + c, c, '#e11d48'); }
+      if (warnGts.length === 1 && warnGts[0] !== critGts[0]) addLimit('ค่าเริ่มผิดปกติ >' + warnGts[0], warnGts[0], '#d97706');
+      if (critGts.length) { const c = Math.min(...critGts); addLimit('เกินเกณฑ์ >' + c, c, '#e11d48'); }
+      if (warnLts.length) { const w = Math.max(...warnLts); addLimit('ค่าเริ่มผิดปกติ <' + w, w, '#d97706'); }
+      if (critLts.length) { const c = Math.max(...critLts); addLimit('เกินเกณฑ์ <' + c, c, '#e11d48'); }
 
       const primaryUnit = yFields[0]?.unit || '';
       const scales = {
@@ -945,24 +2289,66 @@
 
     // ---------- events ----------
     document.getElementById('app').addEventListener('click', e => {
+      const pt = e.target.closest('[data-phtoggle]');
+      if (pt) {
+        const box = pt.nextElementSibling;
+        const willOpen = box.hasAttribute('hidden');
+        if (willOpen) box.removeAttribute('hidden'); else box.setAttribute('hidden', '');
+        pt.setAttribute('aria-expanded', String(willOpen));
+        pt.classList.toggle('open', willOpen);
+        return;
+      }
       const ph = e.target.closest('[data-photo]');
       if (ph) {
-        const id = ph.dataset.photo; document.getElementById('lbImg').src = `https://drive.google.com/thumbnail?id=${id}&sz=w1400`;
-        document.getElementById('lbLink').href = `https://drive.google.com/file/d/${id}/view`; document.getElementById('lightbox').style.display = 'flex'; return;
+        const id = ph.dataset.photo;
+        const d = ph.dataset.date || '', t = ph.dataset.time || '', insp = ph.dataset.insp || '', cap = ph.dataset.caption || '';
+        const lbImg = document.getElementById('lbImg');
+        lbImg.src = `https://drive.google.com/thumbnail?id=${id}&sz=w1400`;
+        lbImg.alt = cap || 'รูปถ่ายการตรวจเช็ค';
+        const lbMeta = document.getElementById('lbMeta');
+        if (d || t || insp) {
+          const when = [d, t].filter(Boolean).join(' · ');
+          lbMeta.innerHTML = `${when ? `<span class="lb-when">🕒 อัปโหลด ${esc(when)}</span>` : ''}${insp ? `<span class="lb-insp">👤 ${esc(insp)}</span>` : ''}`;
+          lbMeta.style.display = 'flex';
+        } else if (cap) {
+          lbMeta.textContent = cap;
+          lbMeta.style.display = 'flex';
+        } else {
+          lbMeta.innerHTML = '';
+          lbMeta.style.display = 'none';
+        }
+        document.getElementById('lbLink').href = `https://drive.google.com/file/d/${id}/view`;
+        document.getElementById('lightbox').style.display = 'flex';
+        return;
       }
+      if (e.target.closest('#btnHidePhoto')) { state.photoRound = ''; return renderDetail(); }
       const cview = e.target.closest('[data-cview]');
       if (cview) { state.chartView = cview.dataset.cview; return renderDetail(); }
       const crange = e.target.closest('[data-crange]');
       if (crange) { state.chartRange = crange.dataset.crange; return renderDetail(); }
       const schedSys = e.target.closest('[data-sched-sys]');
-      if (schedSys) { state.sys = schedSys.dataset.schedSys; render(); document.getElementById('mapCard')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+      if (schedSys) {
+        const id = schedSys.dataset.schedSys, label = schedSys.dataset.schedLbl || '';
+        const same = state.schedGroup && state.schedGroup.id === id;
+        state.schedGroup = same ? null : { id, label };
+        if (!same) state.sys = id;
+        render();
+        if (!same) document.getElementById('schedDrawer')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        return;
+      }
+      if (e.target.closest('#btnCloseSchedGroup')) { state.schedGroup = null; return render(); }
+      if (e.target.closest('#btnJumpMap')) { document.getElementById('mapCard')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
       const sysBtn = e.target.closest('[data-sys]');
       if (sysBtn) { state.sys = sysBtn.dataset.sys; return render(); }
       if (e.target.closest('#btnCloseDetail')) { state.sel = null; return render(); }
       const mEl = e.target.closest('[data-m]');
-      if (mEl) { state.sel = mEl.dataset.m; state.chartView = null; render(); document.getElementById('detailCard')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+      if (mEl) { state.sel = mEl.dataset.m; state.chartView = null; state.photoRound = ''; render(); document.getElementById('detailCard')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
     });
-    document.getElementById('lightbox').addEventListener('click', e => { if (e.target.id !== 'lbLink' && e.target.id !== 'lbImg') e.currentTarget.style.display = 'none'; });
+    document.getElementById('app').addEventListener('change', e => {
+      if (e.target.id === 'selPhotoRound') { state.photoRound = e.target.value; renderDetail(); }
+    });
+    document.getElementById('lightbox').addEventListener('click', e => { if (!e.target.closest('#lbLink, #lbImg, #lbMeta')) e.currentTarget.style.display = 'none'; });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') document.getElementById('lightbox').style.display = 'none'; });
     document.getElementById('selPeriod').addEventListener('change', e => { state.period = +e.target.value; render(); });
     document.getElementById('btnRefresh').addEventListener('click', load);
     load();

@@ -8,7 +8,7 @@ const MACHINES = (() => {
 
   // 1. Belt Conveyor
   ['BC-03', 'BC-05', 'BC-06', 'BC-07', 'BC-09/0', 'BC-09/1', 'BC-10', 'BC-11/0',
-    'BC-12/3', 'BC-12/4', 'BC-13', 'BC-14', 'BC-15/0', 'BC-15/1', 'BC-15/2', 'BC-15/3',
+    'BC-12/3', 'BC-12/4', 'BC-13', 'BC-14', 'BC-15/0', 'BC-15/1', 'BC-15/2', 'BC-15/3', 'BC-15/4',
     'BC-16', 'BC-17', 'BC-18', 'BC-19', 'BC-24', 'BC-25', 'หน้าเตา BL21',
     'A-1', 'A-2', 'A-3', 'A-4', 'A-5'
   ].forEach(n => add('belt', n.startsWith('A-') ? 'Ash Line' : (n.includes('BL21') ? 'BL21' : 'Main Line'), n));

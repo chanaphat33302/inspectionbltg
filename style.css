@@ -33,6 +33,12 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+html, body {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+}
+
 html {
   -webkit-text-size-adjust: 100%;
   scroll-behavior: smooth;
@@ -45,7 +51,21 @@ body {
   font-family: var(--font-sans);
   font-size: 15px;
   line-height: 1.5;
-  overflow-x: hidden;
+}
+
+main {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+main > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+canvas {
+  max-width: 100%;
 }
 
 button, select, input, textarea {
@@ -58,17 +78,26 @@ button {
 
 /* ---------- Top Navigation Header ---------- */
 .topbar {
+  position: -webkit-sticky;
   position: sticky;
   top: 0;
+  left: 0;
+  right: 0;
+  width: 100%;
+  max-width: 100%;
   z-index: 30;
   background: rgba(15, 23, 42, 0.96);
+  -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
   color: #fff;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   padding-top: env(safe-area-inset-top);
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
 }
 
 .topbar-inner {
+  width: 100%;
   max-width: 1400px;
   margin: 0 auto;
   padding: 10px 16px;
@@ -88,6 +117,7 @@ button {
   align-items: center;
   gap: 10px;
   min-width: 0;
+  max-width: 100%;
 }
 
 .brand-icon {
@@ -105,6 +135,7 @@ button {
 
 .brand-text {
   min-width: 0;
+  flex: 1;
 }
 
 .brand h1 {
@@ -132,6 +163,8 @@ button {
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .nav-pills {
@@ -141,6 +174,8 @@ button {
   border-radius: 11px;
   padding: 3px;
   gap: 2px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .nav-pills a {
@@ -172,6 +207,12 @@ button {
   padding: 16px;
   box-shadow: var(--shadow);
   min-width: 0;
+  max-width: 100%;
+}
+
+.card > * {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .card-title {
@@ -183,6 +224,7 @@ button {
   align-items: baseline;
   flex-wrap: wrap;
   gap: 6px 10px;
+  min-width: 0;
 }
 
 .card-title small {
@@ -201,6 +243,8 @@ label.lbl {
 
 select, input[type=text], input[type=number], input[type=date], textarea {
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
   min-height: 44px;
   padding: 10px 12px;
   border: 1.5px solid var(--line-strong);
@@ -306,6 +350,8 @@ input[type=number] { -moz-appearance: textfield; }
   margin-bottom: 12px;
   font-size: 13.5px;
   line-height: 1.5;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .banner.err {
@@ -330,6 +376,14 @@ input[type=number] { -moz-appearance: textfield; }
 
 /* ---------- Mobile Header Tweaks ---------- */
 @media (max-width: 640px) {
+  /* A 3-row sticky header covers too much of a phone screen and hides the card
+     the page scrolls to after a tap, so let it scroll away with the page. */
+  .topbar {
+    position: static;
+  }
+  #detailCard, #mapCard, #schedDrawer {
+    scroll-margin-top: 10px;
+  }
   .topbar-inner {
     padding: 8px 12px;
     gap: 8px;
@@ -342,16 +396,22 @@ input[type=number] { -moz-appearance: textfield; }
   .brand h1 { font-size: 14px; }
   .top-actions {
     width: 100%;
+    max-width: 100%;
     justify-content: space-between;
   }
   .nav-pills {
-    flex: 1;
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: 100%;
   }
   .nav-pills a {
     flex: 1;
+    min-width: 0;
     text-align: center;
     padding: 6px 8px;
     font-size: 12.5px;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .card {
     padding: 13px;

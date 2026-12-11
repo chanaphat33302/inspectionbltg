@@ -316,7 +316,7 @@ const SYSTEMS = [
         ]
       },
       {
-        id: 'vib', title: 'Vibration (mm/s, เกณฑ์ ≤ 4.5 / วิกฤต > 7.1)', type: 'numeric', cols: 4,
+        id: 'vib', title: 'Vibration (mm/s, ค่าเริ่มผิดปกติ > 4.5 / เกินเกณฑ์ > 7.1)', type: 'numeric', cols: 4,
         fields: [
           { key: 'v_nde_v', label: 'NDE Vertical (ต)', short: 'NDE ต', unit: 'mm/s', warnGt: 4.5, critGt: 7.1 },
           { key: 'v_nde_h', label: 'NDE Horizontal (น)', short: 'NDE น', unit: 'mm/s', warnGt: 4.5, critGt: 7.1 },
@@ -417,8 +417,8 @@ const SYSTEMS = [
           { key: 'oil_pct', label: 'ระดับน้ำมัน (%)', short: 'Oil%', unit: '%', warnLt: 50, critLt: 30 },
           { key: 'p1', label: 'ความดัน P1 (bar)', short: 'P1', unit: 'bar' },
           { key: 'p2', label: 'ความดัน P2 (bar)', short: 'P2', unit: 'bar' },
-          { key: 't1', label: 'อุณหภูมิ T1 (°C)', short: 'T1 °C', unit: '°C', critGt: 80 },
-          { key: 't2', label: 'อุณหภูมิ T2 (°C)', short: 'T2 °C', unit: '°C', critGt: 80 },
+          { key: 't1', label: 'อุณหภูมิ T1 (°C)', short: 'T1 °C', unit: '°C', critGt: 90 },
+          { key: 't2', label: 'อุณหภูมิ T2 (°C)', short: 'T2 °C', unit: '°C', critGt: 90 },
         ]
       },
       {
@@ -436,6 +436,6 @@ const SYSTEMS = [
       { title: 'Visual', keys: ['chk_filter', 'chk_airleak', 'chk_oilleak'] }
     ],
     trendVib: null,
-    trendTemp: { keys: ['t1', 't2'], labels: ['Temp T1 °C', 'Temp T2 °C'], crit: 80 }
+    trendTemp: { keys: ['t1', 't2'], labels: ['Temp T1 °C', 'Temp T2 °C'], crit: 90 }
   }
 ];

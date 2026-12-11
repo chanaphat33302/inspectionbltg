@@ -241,7 +241,7 @@
     const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'id-' + Date.now() + '-' + Math.random().toString(16).slice(2));
     const getSystem = id => SYSTEMS.find(s => s.id === id);
     const fieldsOf = sys => sys.groups.flatMap(g => g.fields);
-    const LEVEL_TH = { normal: 'ปกติ', warning: 'เฝ้าระวัง', critical: 'วิกฤต', standby: 'หยุดรอ (S)', fault: 'ขัดข้อง (F)' };
+    const LEVEL_TH = { normal: 'ปกติ', warning: 'ค่าเริ่มผิดปกติ', critical: 'เกินเกณฑ์', standby: 'หยุดรอ (S)', fault: 'ขัดข้อง (F)' };
     const QKEY = 'mi_queue_v1', INSP_KEY = 'mi_inspector_v1';
 
     function evaluateField(f, val) {
@@ -317,7 +317,7 @@
       const v = state.values[f.key];
       const lv = evaluateField(f, v).level;
       const missing = state.showMissing && v === '';
-      const hint = [f.warnGt !== undefined && `เฝ้าระวัง >${f.warnGt}`, f.critGt !== undefined && `วิกฤต >${f.critGt}`, f.warnLt !== undefined && `ต่ำกว่า <${f.warnLt}`].filter(Boolean).join(' • ');
+      const hint = [f.warnGt !== undefined && `ค่าเริ่มผิดปกติ >${f.warnGt}`, f.critGt !== undefined && `เกินเกณฑ์ >${f.critGt}`, f.warnLt !== undefined && `ต่ำกว่า <${f.warnLt}`].filter(Boolean).join(' • ');
       return `<div><label class="lbl">${esc(f.label)}</label>
         <input type="number" step="0.01" inputmode="decimal" placeholder="0.00" data-num="${f.key}" value="${esc(v)}" class="${lv === 'critical' ? 'crit' : lv === 'warning' ? 'warn' : ''} ${missing ? 'missing' : ''}">
         <div class="hint ${lv === 'critical' ? 'crit' : lv === 'warning' ? 'warn' : ''}" data-hint="${f.key}">${esc(hint)}</div></div>`;
