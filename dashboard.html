@@ -1053,6 +1053,121 @@
       text-decoration: underline;
     }
 
+    /* Floating dark tooltip popover for schedule groups (chart-tooltip style, zero layout jump) */
+    #schedTip {
+      position: fixed;
+      z-index: 45;
+      width: min(310px, calc(100vw - 24px));
+      max-height: 54vh;
+      display: flex;
+      flex-direction: column;
+      background: rgba(15, 23, 42, 0.96);
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 12px;
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.35);
+      overflow: hidden;
+      font-size: 12.5px;
+    }
+
+    #schedTip[hidden] {
+      display: none;
+    }
+
+    .stip-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 11px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(30, 41, 59, 0.7);
+      flex-shrink: 0;
+    }
+
+    .stip-head b {
+      font-size: 13px;
+      line-height: 1.25;
+    }
+
+    .stip-head small {
+      display: block;
+      color: #94a3b8;
+      font-size: 11px;
+      font-weight: 500;
+    }
+
+    .stip-close {
+      border: 0;
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      border-radius: 8px;
+      width: 26px;
+      height: 26px;
+      font-size: 12px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .stip-list {
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 5px 6px;
+      display: grid;
+      gap: 2px;
+    }
+
+    .stip-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+      border: 0;
+      background: transparent;
+      color: #f1f5f9;
+      text-align: left;
+      padding: 6px 8px;
+      border-radius: 8px;
+      font-size: 12.5px;
+    }
+
+    .stip-row:hover {
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .stip-row .l {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .stip-row .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .stip-row .nm {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .stip-row .when {
+      font-family: var(--font-num);
+      font-size: 11px;
+      color: #94a3b8;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .stip-row.fresh .when {
+      color: #6ee7b7;
+    }
+
     /* Weekly Inspection Schedule */
     .sched-now {
       display: flex;
@@ -1575,6 +1690,8 @@
 
   <main id="app" class="dash-shell"></main>
 
+  <div id="schedTip" role="tooltip" hidden></div>
+
   <div id="lightbox" role="dialog" aria-modal="true" aria-label="ดูรูปถ่ายขยาย">
     <button type="button" id="lbClose">✕ ปิด</button>
     <img id="lbImg" alt="">
@@ -1738,44 +1855,49 @@
       if (grpId) {
         const ms = machinesInGroup(grpId);
         const lv = worstLevelOf(ms);
-        const isOn = state.schedGroup && state.schedGroup.id === grpId;
-        return `<span class="sch-chip link ${isOn ? 'on' : ''}" data-sched-sys="${grpId}" data-sched-lbl="${esc(label)}" title="กดเพื่อดูรายชื่อเครื่องในกลุ่ม ${esc(label)} (${ms.length} เครื่อง)"><i class="st ${dotClass(lv)}"></i>${esc(label)}<span class="cnt">(${ms.length})</span></span>`;
+        return `<span class="sch-chip link" data-sched-sys="${grpId}" data-sched-lbl="${esc(label)}" title="แตะเพื่อดูว่าตรวจตัวไหนแล้วบ้าง (${ms.length} เครื่อง)"><i class="st ${dotClass(lv)}"></i>${esc(label)}<span class="cnt">(${ms.length})</span></span>`;
       }
       return `<span class="sch-chip">${esc(label)}</span>`;
     }
-    function renderSchedDrawer() {
-      if (!state.schedGroup) return '';
-      const grp = getMapGroup(state.schedGroup.id);
-      if (!grp) return '';
+
+    let activeTipChip = null;
+    function closeSchedTip() {
+      const tip = document.getElementById('schedTip');
+      if (tip) tip.hidden = true;
+      if (activeTipChip) { activeTipChip.classList.remove('on'); activeTipChip = null; }
+    }
+    function openSchedTip(chipEl, grpId, label) {
+      if (activeTipChip === chipEl) { closeSchedTip(); return; }
+      closeSchedTip();
+      const grp = getMapGroup(grpId); if (!grp) return;
       const ms = machinesInGroup(grp.id);
       const freshN = ms.filter(m => !isStale(m.id)).length;
-      const byZone = new Map();
-      ms.forEach(m => { if (!byZone.has(m.zone)) byZone.set(m.zone, []); byZone.get(m.zone).push(m); });
-      const multiZone = byZone.size > 1;
-      return `<div class="sched-drawer" id="schedDrawer">
-        <div class="sched-drawer-head">
-          <div>
-            <h3>📋 เครื่องจักรในกลุ่ม: ${esc(state.schedGroup.label || grp.name)}</h3>
-            <div class="sub">ทั้งหมด <b class="num">${ms.length}</b> เครื่อง · ตรวจแล้วในรอบ ${state.period} วัน <b class="num">${freshN}/${ms.length}</b> · แตะชื่อเครื่องเพื่อดูกราฟ/รายละเอียด</div>
-          </div>
-          <div class="sched-drawer-actions">
-            <button type="button" class="btn btn-ghost btn-sm" id="btnJumpMap">ดูในแผนผัง ↓</button>
-            <button type="button" class="btn btn-ghost btn-sm" id="btnCloseSchedGroup">ปิด ✕</button>
-          </div>
+      const tip = document.getElementById('schedTip');
+      tip.innerHTML = `<div class="stip-head">
+          <div><b>${esc(label || grp.name)}</b><small>ตรวจแล้วในรอบ ${state.period} วัน: ${freshN}/${ms.length} เครื่อง</small></div>
+          <button type="button" class="stip-close" id="btnCloseTip" aria-label="ปิด">✕</button>
         </div>
-        <div class="sched-zone-list">
-          ${[...byZone.entries()].map(([zone, list]) => `<div>
-            ${multiZone ? `<div class="sched-zone-title"><span>📍 โซน ${esc(zone)}</span><span class="num">(${list.length})</span></div>` : ''}
-            <div class="sched-mgrid">${list.map(m => {
-        const r = latestOf(m.id), lv = levelFor(m.id);
-        return `<div class="sched-mitem ${state.sel === m.id ? 'sel' : ''}" data-m="${esc(m.id)}" title="${esc(m.name)} · ${LV_TH[lv]}${r ? ` · ${thDate(r.date)} ${thTime(r.receivedAt)}` : ''}">
-                <span class="left"><i class="st ${dotClass(lv)}" style="width:8px;height:8px;border-radius:50%;flex-shrink:0;background:${LV_COLOR[lv]}"></i><span class="name">${esc(m.name)}</span></span>
-                <span class="when num">${r ? thShortDate(r.date) : 'ยังไม่ตรวจ'}</span>
-              </div>`;
-      }).join('')}</div>
-          </div>`).join('')}
-        </div>
-      </div>`;
+        <div class="stip-list">${ms.map(m => {
+        const r = latestOf(m.id), lv = levelFor(m.id), fresh = !isStale(m.id);
+        return `<button type="button" class="stip-row ${fresh ? 'fresh' : ''}" data-tip-m="${esc(m.id)}">
+            <span class="l"><i class="dot" style="background:${LV_COLOR[lv]}"></i><span class="nm">${esc(m.name)}</span></span>
+            <span class="when">${r ? thShortDate(r.date) : 'ยังไม่ตรวจ'}</span>
+          </button>`;
+      }).join('')}</div>`;
+      tip.style.visibility = 'hidden';
+      tip.hidden = false;
+      const rect = chipEl.getBoundingClientRect();
+      const tw = tip.offsetWidth, th = tip.offsetHeight;
+      const vw = window.innerWidth, vh = window.innerHeight;
+      let left = Math.max(12, Math.min(rect.left, vw - tw - 12));
+      let top = rect.bottom + 8;
+      if (top + th > vh - 12 && rect.top - th - 8 >= 12) top = rect.top - th - 8;
+      else if (top + th > vh - 12) top = Math.max(12, vh - th - 12);
+      tip.style.left = left + 'px';
+      tip.style.top = top + 'px';
+      tip.style.visibility = '';
+      chipEl.classList.add('on');
+      activeTipChip = chipEl;
     }
     function renderSchedule() {
       const todayDow = new Date().getDay(), activeSh = currentShiftKey();
@@ -1817,7 +1939,6 @@
             </tbody>
           </table>
         </div>
-        ${renderSchedDrawer()}
         <div class="sched-foot">
           <div class="sched-shifts">
             <span>☀️ <b>กะเช้า</b> <span class="num">08.00–16.00 น.</span></span>
@@ -1942,6 +2063,7 @@
     function destroyCharts() { Object.values(state.charts).forEach(c => c.destroy()); state.charts = {}; }
 
     function render() {
+      closeSchedTip();
       destroyCharts();
       const app = document.getElementById('app');
       if (state.error) { app.innerHTML = `<div class="banner err"><b>โหลดข้อมูลไม่สำเร็จ:</b> ${esc(state.error)}</div>`; return; }
@@ -2381,27 +2503,37 @@
       if (crange) { state.chartRange = crange.dataset.crange; return renderDetail(); }
       const schedSys = e.target.closest('[data-sched-sys]');
       if (schedSys) {
-        const id = schedSys.dataset.schedSys, label = schedSys.dataset.schedLbl || '';
-        const same = state.schedGroup && state.schedGroup.id === id;
-        state.schedGroup = same ? null : { id, label };
-        if (!same) state.sys = id;
-        render();
-        if (!same) document.getElementById('schedDrawer')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        e.stopPropagation();
+        openSchedTip(schedSys, schedSys.dataset.schedSys, schedSys.dataset.schedLbl || '');
         return;
       }
-      if (e.target.closest('#btnCloseSchedGroup')) { state.schedGroup = null; return render(); }
-      if (e.target.closest('#btnJumpMap')) { document.getElementById('mapCard')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
       const sysBtn = e.target.closest('[data-sys]');
-      if (sysBtn) { state.sys = sysBtn.dataset.sys; return render(); }
+      if (sysBtn) { closeSchedTip(); state.sys = sysBtn.dataset.sys; return render(); }
       if (e.target.closest('#btnCloseDetail')) { state.sel = null; return render(); }
       const mEl = e.target.closest('[data-m]');
-      if (mEl) { state.sel = mEl.dataset.m; state.chartView = null; state.photoRound = ''; render(); document.getElementById('detailCard')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+      if (mEl) { closeSchedTip(); state.sel = mEl.dataset.m; state.chartView = null; state.photoRound = ''; render(); document.getElementById('detailCard')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
     });
+    document.getElementById('schedTip').addEventListener('click', e => {
+      e.stopPropagation();
+      if (e.target.closest('#btnCloseTip')) { closeSchedTip(); return; }
+      const row = e.target.closest('[data-tip-m]');
+      if (row) {
+        const id = row.dataset.tipM;
+        closeSchedTip();
+        state.sel = id; state.chartView = null; state.photoRound = '';
+        render();
+        document.getElementById('detailCard')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
+    document.addEventListener('click', e => {
+      if (activeTipChip && !e.target.closest('#schedTip, [data-sched-sys]')) closeSchedTip();
+    });
+    window.addEventListener('resize', closeSchedTip);
     document.getElementById('app').addEventListener('change', e => {
       if (e.target.id === 'selPhotoRound') { state.photoRound = e.target.value; renderDetail(); }
     });
     document.getElementById('lightbox').addEventListener('click', e => { if (!e.target.closest('#lbLink, #lbImg, #lbMeta')) e.currentTarget.style.display = 'none'; });
-    document.addEventListener('keydown', e => { if (e.key === 'Escape') document.getElementById('lightbox').style.display = 'none'; });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') { document.getElementById('lightbox').style.display = 'none'; closeSchedTip(); } });
     document.getElementById('selPeriod').addEventListener('change', e => { state.period = +e.target.value; render(); });
     document.getElementById('btnRefresh').addEventListener('click', load);
     load();
