@@ -240,7 +240,8 @@
     const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
     const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'id-' + Date.now() + '-' + Math.random().toString(16).slice(2));
     const getSystem = id => SYSTEMS.find(s => s.id === id);
-    const fieldsOf = sys => sys.groups.flatMap(g => g.fields);
+    const groupsOf = (sys, machineId) => sys.groups.filter(g => !g.onlyMachines || (machineId && g.onlyMachines.includes(machineId)));
+    const fieldsOf = (sys, machineId) => groupsOf(sys, machineId).flatMap(g => g.fields);
     const LEVEL_TH = { normal: 'ปกติ', warning: 'ค่าเริ่มผิดปกติ', critical: 'เกินเกณฑ์', standby: 'หยุดรอ (S)', fault: 'ขัดข้อง (F)' };
     const QKEY = 'mi_queue_v1', INSP_KEY = 'mi_inspector_v1';
 
@@ -257,11 +258,11 @@
       return { level: 'normal', reason: '' };
     }
 
-    function evaluateRecord(sys, status, values, remark) {
+    function evaluateRecord(sys, status, values, remark, machineId) {
       if (status === 'S') return { level: 'standby', issues: [] };
       if (status === 'F') return { level: 'fault', issues: [{ label: 'สถานะ Fault (F)', value: remark || 'เครื่องจักรขัดข้อง', reason: 'Fault', severity: 'critical' }] };
       let worst = 'normal'; const issues = [];
-      fieldsOf(sys).forEach(f => {
+      fieldsOf(sys, machineId).forEach(f => {
         const r = evaluateField(f, values[f.key]);
         if (r.level === 'critical' || r.level === 'warning') {
           issues.push({ label: f.short || f.label, value: f.type === 'check' ? (f.badLabel || 'ผิดปกติ') : `${values[f.key]}${f.unit ? ' ' + f.unit : ''}`, reason: r.reason, severity: r.level });
@@ -295,7 +296,7 @@
       state.status = 'R'; state.remark = ''; state.showMissing = false; state.error = '';
       if (!keepDate) state.date = todayStr();
       state.values = {}; state.photos = []; state.photoBusy = false;
-      fieldsOf(curSystem()).forEach(f => { state.values[f.key] = f.type === 'check' ? '/' : ''; });
+      fieldsOf(curSystem(), state.machineId).forEach(f => { state.values[f.key] = f.type === 'check' ? '/' : ''; });
     }
     resetForm();
 
@@ -317,9 +318,9 @@
       const v = state.values[f.key];
       const lv = evaluateField(f, v).level;
       const missing = state.showMissing && v === '';
-      const hint = [f.warnGt !== undefined && `ค่าเริ่มผิดปกติ >${f.warnGt}`, f.critGt !== undefined && `เกินเกณฑ์ >${f.critGt}`, f.warnLt !== undefined && `ต่ำกว่า <${f.warnLt}`].filter(Boolean).join(' • ');
+      const hint = [f.hint, f.warnGt !== undefined && `ค่าเริ่มผิดปกติ >${f.warnGt}`, f.critGt !== undefined && `เกินเกณฑ์ >${f.critGt}`, f.warnLt !== undefined && `ต่ำกว่า <${f.warnLt}`].filter(Boolean).join(' • ');
       return `<div><label class="lbl">${esc(f.label)}</label>
-        <input type="number" step="0.01" inputmode="decimal" placeholder="0.00" data-num="${f.key}" value="${esc(v)}" class="${lv === 'critical' ? 'crit' : lv === 'warning' ? 'warn' : ''} ${missing ? 'missing' : ''}">
+        <input type="number" step="0.01"${f.allowNegative ? '' : ' inputmode="decimal"'} placeholder="${esc(f.placeholder || '0.00')}" data-num="${f.key}" value="${esc(v)}" class="${lv === 'critical' ? 'crit' : lv === 'warning' ? 'warn' : ''} ${missing ? 'missing' : ''}">
         <div class="hint ${lv === 'critical' ? 'crit' : lv === 'warning' ? 'warn' : ''}" data-hint="${f.key}">${esc(hint)}</div></div>`;
     }
 
@@ -338,7 +339,7 @@
       const prevM = sysMachines[idx - 1], nextM = sysMachines[idx + 1];
       const isCustom = state.customInspector || (state.inspector && !CONFIG.INSPECTORS.includes(state.inspector));
       const configured = !!CONFIG.APPS_SCRIPT_URL;
-      const missingNow = state.status === 'R' ? numericMissing(sys) : [];
+      const missingNow = state.status === 'R' ? numericMissing(sys, m.id) : [];
 
       document.getElementById('app').innerHTML = `
         ${!configured ? `<div class="banner err">ยังไม่ได้ตั้งค่า <b>APPS_SCRIPT_URL</b> ใน config.js — ส่งข้อมูลเข้า Sheet ไม่ได้</div>` : ''}
@@ -388,7 +389,7 @@
           </aside>
 
           <section class="form-body">
-            ${state.status === 'R' ? sys.groups.map(renderGroup).join('') : state.status === 'S'
+            ${state.status === 'R' ? groupsOf(sys, m.id).map(renderGroup).join('') : state.status === 'S'
               ? `<div class="standby"><b>เครื่องหยุดรอ (Standby)</b>บันทึกสถานะ S ได้ทันทีโดยไม่ต้องกรอกค่าตัวเลข</div>` : ''}
 
             ${state.showMissing && missingNow.length ? `<div class="banner info">ยังไม่ได้กรอก <b>${missingNow.length} ช่อง</b> (ไฮไลต์สีม่วง)<br><button type="button" class="btn btn-primary btn-sm" id="btnForce">ส่งเลย (ข้ามช่องว่าง)</button></div>` : ''}
@@ -441,12 +442,12 @@
 
     function updateBadge() {
       const el = document.getElementById('liveBadge'); if (!el) return;
-      const ev = evaluateRecord(curSystem(), state.status, state.values, state.remark);
+      const ev = evaluateRecord(curSystem(), state.status, state.values, state.remark, state.machineId);
       el.innerHTML = `<span class="badge ${ev.level}">${LEVEL_TH[ev.level]}${ev.issues.length && state.status === 'R' ? ' · ' + ev.issues.length + ' รายการ' : ''}</span>`;
     }
 
-    function numericMissing(sys) {
-      return fieldsOf(sys).filter(f => f.type !== 'check' && state.values[f.key] === '');
+    function numericMissing(sys, machineId) {
+      return fieldsOf(sys, machineId).filter(f => f.type !== 'check' && state.values[f.key] === '');
     }
 
     // ---------- events (delegated) ----------
@@ -478,7 +479,7 @@
     app.addEventListener('input', e => {
       const t = e.target;
       if (t.dataset.num) {
-        const sys = curSystem(), f = fieldsOf(sys).find(x => x.key === t.dataset.num);
+        const sys = curSystem(), f = fieldsOf(sys, state.machineId).find(x => x.key === t.dataset.num);
         state.values[f.key] = t.value;
         const lv = evaluateField(f, t.value).level;
         t.classList.remove('warn', 'crit', 'missing');
@@ -562,10 +563,10 @@
 
     function buildPayload() {
       const m = curMachine(), sys = curSystem();
-      const ev = evaluateRecord(sys, state.status, state.values, state.remark);
+      const ev = evaluateRecord(sys, state.status, state.values, state.remark, m.id);
       const values = {}, readings = [];
       if (state.status === 'R') {
-        fieldsOf(sys).forEach(f => {
+        fieldsOf(sys, m.id).forEach(f => {
           const v = state.values[f.key]; if (v === '' || v == null) return;
           const lv = evaluateField(f, v).level;
           values[f.key] = f.type === 'check' ? v : parseFloat(v);
@@ -586,7 +587,7 @@
       if (!state.inspector.trim()) { state.error = 'กรุณาเลือกผู้ตรวจ'; render(); return window.scrollTo(0, 0); }
       if (!state.date) { state.error = 'กรุณาเลือกวันที่'; return render(); }
       if (state.status === 'F' && !state.remark.trim()) { state.error = 'สถานะ F ต้องระบุหมายเหตุ'; render(); return document.getElementById('inpRemark').focus(); }
-      if (state.status === 'R' && !force && numericMissing(sys).length) {
+      if (state.status === 'R' && !force && numericMissing(sys, state.machineId).length) {
         state.showMissing = true; render();
         const first = app.querySelector('input.missing'); if (first) first.scrollIntoView({ block: 'center' }); return;
       }

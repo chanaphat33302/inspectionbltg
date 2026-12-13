@@ -664,6 +664,79 @@
       margin-bottom: 8px;
     }
 
+    .cmp-picker {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+
+    .cmp-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 8px;
+      font-size: 12px;
+      color: var(--mute);
+    }
+
+    .cmp-head b {
+      color: var(--ink);
+    }
+
+    .cmp-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .cmp-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid var(--line-strong);
+      background: var(--surface-2);
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+
+    .cmp-chip:hover {
+      background: #e2e8f0;
+    }
+
+    .cmp-chip.on {
+      background: #eff6ff;
+      border-color: var(--c, #2563eb);
+      color: var(--ink);
+      box-shadow: 0 0 0 1px var(--c, #2563eb);
+    }
+
+    .cmp-chip .cmp-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #cbd5e1;
+      flex-shrink: 0;
+    }
+
+    .cmp-chip.on .cmp-dot {
+      background: var(--c, #2563eb);
+    }
+
+    .cmp-chip small {
+      font-weight: 500;
+      color: var(--mute);
+      font-size: 11px;
+    }
+
     .chartbox {
       position: relative;
       width: 100%;
@@ -1709,7 +1782,8 @@
     // ---------- helpers ----------
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const getSystem = id => SYSTEMS.find(s => s.id === id);
-    const fieldsOf = sys => sys.groups.flatMap(g => g.fields);
+    const groupsOf = (sys, machineId) => sys.groups.filter(g => !g.onlyMachines || (machineId && g.onlyMachines.includes(machineId)));
+    const fieldsOf = (sys, machineId) => groupsOf(sys, machineId).flatMap(g => g.fields);
     const LV_TH = { fault: 'ขัดข้อง (F)', critical: 'เกินเกณฑ์', warning: 'ค่าเริ่มผิดปกติ', normal: 'ปกติ', standby: 'หยุดรอ (S)', none: 'ยังไม่เคยตรวจ' };
     const LV_RANK = { fault: 4, critical: 3, warning: 2, normal: 1, standby: 0, none: -1 };
     const LV_COLOR = { fault: '#881337', critical: '#e11d48', warning: '#d97706', normal: '#059669', standby: '#64748b', none: '#cbd5e1' };
@@ -1751,7 +1825,8 @@
 
     const params = new URLSearchParams(location.search);
     const DEMO = params.get('demo') === '1' || !CONFIG.APPS_SCRIPT_URL;
-    const state = { period: 7, sys: 'all', schedGroup: null, sel: null, chartView: null, chartRange: 'all', photoRound: '', records: [], latest: {}, byMachine: {}, charts: {}, error: '' };
+    const state = { period: 7, sys: 'all', schedGroup: null, sel: null, chartView: null, chartRange: 'all', compareKeys: null, photoRound: '', records: [], latest: {}, byMachine: {}, charts: {}, error: '' };
+    const CHART_PALETTE = ['#2563eb', '#059669', '#f97316', '#8b5cf6', '#db2777', '#0891b2', '#65a30d', '#dc2626', '#7c3aed', '#0d9488'];
 
     // ---------- pump sub-groups & map groups (separate pumps by inspection schedule) ----------
     const PUMP_GROUPS = [
@@ -1973,14 +2048,14 @@
       if (f.warnLt !== undefined && n < f.warnLt) return `<${f.warnLt}${u}`;
       return '';
     }
-    function levelOf(sys, status, values) {
+    function levelOf(sys, status, values, machineId) {
       if (status === 'S') return 'standby'; if (status === 'F') return 'fault';
       let w = 'normal';
-      fieldsOf(sys).forEach(f => { const l = evaluateField(f, values[f.key]); if (l === 'critical') w = 'critical'; else if (l === 'warning' && w !== 'critical') w = 'warning'; });
+      fieldsOf(sys, machineId).forEach(f => { const l = evaluateField(f, values[f.key]); if (l === 'critical') w = 'critical'; else if (l === 'warning' && w !== 'critical') w = 'warning'; });
       return w;
     }
-    function issuesOf(sys, values) {
-      return fieldsOf(sys).map(f => {
+    function issuesOf(sys, values, machineId) {
+      return fieldsOf(sys, machineId).map(f => {
         const l = evaluateField(f, values[f.key]); if (l !== 'critical' && l !== 'warning') return '';
         const valStr = f.type === 'check' ? (f.badLabel || 'ผิดปกติ') : values[f.key] + (f.unit ? ' ' + f.unit : '');
         const reason = fieldReason(f, values[f.key]);
@@ -1993,10 +2068,14 @@
       let seed = 20260101; const rnd = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
       const people = CONFIG.INSPECTORS, recs = [], today = new Date();
       MACHINES.forEach(m => {
-        const sys = getSystem(m.systemId), fields = fieldsOf(sys);
+        const sys = getSystem(m.systemId), fields = fieldsOf(sys, m.id);
         const skipLatest = rnd() < 0.12;
         const base = {}; fields.forEach(f => {
           if (f.type === 'check') return;
+          if (f.key === 'furnace_press') { base[f.key] = -(2 + rnd() * 6); return; }
+          if (f.key === 'rpm') { base[f.key] = 750 + rnd() * 350; return; }
+          if (f.key === 'load_thr') { base[f.key] = 80 + rnd() * 60; return; }
+          if (f.key === 'damper_pct') { base[f.key] = 45 + rnd() * 40; return; }
           const ref = f.warnGt ?? f.critGt;
           base[f.key] = ref ? ref * (0.35 + rnd() * 0.45) : (f.warnLt || f.critLt) ? 55 + rnd() * 35 : 5 + rnd() * 25;
         });
@@ -2010,13 +2089,13 @@
           if (status === 'R') fields.forEach(f => {
             if (f.type === 'check') { values[f.key] = rnd() < 0.015 ? 'x' : '/'; return; }
             let v = base[f.key] * (1 + drift * (11 - w)) * (1 + (rnd() - 0.5) * 0.08);
-            if (w === 0 && rnd() < 0.015) v = (f.critGt || f.warnGt || 50) * 1.08;
+            if (w === 0 && rnd() < 0.015 && (f.critGt || f.warnGt)) v = (f.critGt || f.warnGt) * 1.08;
             values[f.key] = Math.round(v * 100) / 100;
           });
           recs.push({
             id: m.id + w, receivedAt: d.getTime(), date: ymd(d), systemId: m.systemId, zone: m.zone, machine: m.name, machineId: m.id,
-            inspector: people[Math.floor(rnd() * people.length)], status, level: levelOf(sys, status, values),
-            issues: status === 'F' ? 'สถานะ Fault (F)' : issuesOf(sys, values), remark: status === 'F' ? 'ชำรุด รอซ่อมบำรุง' : '', values, photos: []
+            inspector: people[Math.floor(rnd() * people.length)], status, level: levelOf(sys, status, values, m.id),
+            issues: status === 'F' ? 'สถานะ Fault (F)' : issuesOf(sys, values, m.id), remark: status === 'F' ? 'ชำรุด รอซ่อมบำรุง' : '', values, photos: []
           });
         }
       });
@@ -2048,8 +2127,8 @@
         // Re-evaluate status & issues from raw values using current SYSTEMS thresholds
         const sys = getSystem(r.systemId);
         if (sys && r.status === 'R' && r.values && Object.keys(r.values).length) {
-          r.level = levelOf(sys, r.status, r.values);
-          r.issues = issuesOf(sys, r.values);
+          r.level = levelOf(sys, r.status, r.values, r.machineId);
+          r.issues = issuesOf(sys, r.values, r.machineId);
         }
         (state.byMachine[r.machineId] ||= []).push(r);
       });
@@ -2180,12 +2259,12 @@
       { id: 'all', label: 'ทั้งหมด', ms: 0 }
     ];
 
-    function buildChartViews(sys, pts) {
+    function buildChartViews(sys, pts, machineId) {
       const views = [];
-      const allNum = fieldsOf(sys).filter(f => f.type !== 'check');
+      const allNum = fieldsOf(sys, machineId).filter(f => f.type !== 'check');
       const byUnit = u => allNum.filter(f => f.unit === u);
 
-      sys.groups.forEach(g => {
+      groupsOf(sys, machineId).forEach(g => {
         const nums = g.fields.filter(f => f.type !== 'check');
         if (!nums.length) return;
         const vib = nums.filter(f => f.unit === 'mm/s');
@@ -2205,11 +2284,17 @@
           return;
         }
 
+        const knownUnits = new Set(['mm/s', '°C', 'bar', '%']);
+        const otherUnits = [...new Set(nums.map(f => f.unit || '').filter(u => !knownUnits.has(u)))];
         const buckets = [
           { u: 'mm/s', list: vib, lbl: 'Vibration (mm/s)' },
           { u: '°C', list: temp, lbl: 'อุณหภูมิ (°C)' },
           { u: 'bar', list: bar, lbl: 'แรงดัน (bar)' },
-          { u: '%', list: pct, lbl: pct.length === 1 ? pct[0].label : 'ระดับน้ำมัน / หล่อลื่น (%)' }
+          { u: '%', list: pct, lbl: pct.length === 1 ? pct[0].label : 'ระดับน้ำมัน / หล่อลื่น (%)' },
+          ...otherUnits.map(u => {
+            const list = nums.filter(f => (f.unit || '') === u);
+            return { u: u || 'other', list, lbl: list.length === 1 ? list[0].label : `${cleanTitle}${u ? ` (${u})` : ''}` };
+          })
         ].filter(b => b.list.length);
 
         if (buckets.length === 1) {
@@ -2237,7 +2322,21 @@
         }
         views.push({ id: '__all_temp', label: 'Temp ทั้งหมด', fields: flds });
       }
+      if (allNum.length >= 2) {
+        views.push({ id: '__compare', label: '🔀 เทียบค่า', fields: allNum, compare: true });
+      }
       return views;
+    }
+
+    function resolveCompareFields(allFields) {
+      const byKey = new Map(allFields.map(f => [f.key, f]));
+      if (state.compareKeys === null) {
+        if (byKey.has('damper_pct') && byKey.has('furnace_press')) state.compareKeys = ['damper_pct', 'furnace_press'];
+        else state.compareKeys = allFields.slice(0, 2).map(f => f.key);
+      } else {
+        state.compareKeys = state.compareKeys.filter(k => byKey.has(k));
+      }
+      return state.compareKeys.map(k => byKey.get(k));
     }
 
     function filterByRange(hist) {
@@ -2255,9 +2354,16 @@
       const allHist = state.byMachine[m.id] || [], r = latestOf(m.id);
       const hist = filterByRange(allHist);
       const pts = hist.filter(h => h.status === 'R');
-      const views = buildChartViews(sys, pts);
+      const views = buildChartViews(sys, pts, m.id);
       const activeView = views.find(v => v.id === state.chartView) || views[0];
       if (activeView) state.chartView = activeView.id;
+      const cmpFields = activeView?.compare ? resolveCompareFields(activeView.fields) : null;
+      const chartViewObj = activeView?.compare ? { ...activeView, fields: cmpFields } : activeView;
+      const cmpUnits = cmpFields ? [...new Set(cmpFields.map(f => f.unit || ''))].filter(Boolean) : [];
+      const cmpColorOf = key => {
+        const idx = (state.compareKeys || []).indexOf(key);
+        return idx >= 0 ? CHART_PALETTE[idx % CHART_PALETTE.length] : '';
+      };
 
       box.innerHTML = `<div class="card" id="detailCard">
         <div class="detail-head">
@@ -2303,14 +2409,24 @@
             <div class="chart-views">${views.map(v => `<button type="button" data-cview="${esc(v.id)}" class="${v.id === activeView.id ? 'on' : ''}">${esc(v.label)}</button>`).join('')}</div>
             <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px">
               <div class="chart-ranges">${CHART_RANGES.map(rg => `<button type="button" data-crange="${rg.id}" class="${rg.id === state.chartRange ? 'on' : ''}">${rg.label}</button>`).join('')}</div>
-              ${pts.length ? `<button type="button" class="btn btn-ghost btn-sm" id="btnSaveChart" title="บันทึกรูปกราฟพร้อมชื่ออุปกรณ์และชื่อกราฟ">⬇ บันทึกกราฟ</button>` : ''}
+              ${pts.length && (!activeView.compare || cmpFields.length) ? `<button type="button" class="btn btn-ghost btn-sm" id="btnSaveChart" title="บันทึกรูปกราฟพร้อมชื่ออุปกรณ์และชื่อกราฟ">⬇ บันทึกกราฟ</button>` : ''}
             </div>
           </div>
+          ${activeView.compare ? `<div class="cmp-picker">
+            <div class="cmp-head">
+              <span><b>เลือกค่าที่ต้องการเทียบ</b> (เลือกได้หลายค่า · คนละหน่วยจะแยกแกน Y ให้อัตโนมัติ)</span>
+              ${cmpFields.length ? `<button type="button" class="btn btn-ghost btn-sm" id="btnCmpClear">ล้างที่เลือก (${cmpFields.length})</button>` : ''}
+            </div>
+            <div class="cmp-chips">${activeView.fields.map(f => {
+              const c = cmpColorOf(f.key);
+              return `<button type="button" class="cmp-chip ${c ? 'on' : ''}" data-cmp-key="${esc(f.key)}"${c ? ` style="--c:${c}"` : ''}><i class="cmp-dot"></i><span>${esc(f.short || f.label)}</span>${f.unit ? `<small>${esc(f.unit)}</small>` : ''}</button>`;
+            }).join('')}</div>
+          </div>` : ''}
           <div class="chart-sub">
-            <span><b>${esc(activeView.label)}</b> · ${pts.length} จุดตรวจ${activeView.dual ? ' (แกนซ้าย mm/s · แกนขวา °C)' : ''}</span>
+            <span><b>${esc(activeView.compare ? (cmpFields.length ? 'เทียบค่า: ' + cmpFields.map(f => f.short || f.label).join(' vs ') : 'เทียบค่า') : activeView.label)}</b> · ${pts.length} จุดตรวจ${activeView.dual ? ' (แกนซ้าย mm/s · แกนขวา °C)' : activeView.compare && cmpUnits.length > 1 ? ` (แยกแกน ${cmpUnits.join(' / ')})` : ''}</span>
             <span>แตะชื่อเส้นใต้กราฟเพื่อซ่อน/แสดงทีละค่าได้</span>
           </div>
-          ${pts.length ? `<div class="chartbox single"><canvas id="chDetail"></canvas></div>` : `<div class="empty">ไม่มีข้อมูลเดินเครื่อง (R) ในช่วงเวลานี้</div>`}
+          ${!pts.length ? `<div class="empty">ไม่มีข้อมูลเดินเครื่อง (R) ในช่วงเวลานี้</div>` : (activeView.compare && !cmpFields.length) ? `<div class="empty">แตะเลือกค่าที่ต้องการเปรียบเทียบด้านบน</div>` : `<div class="chartbox single"><canvas id="chDetail"></canvas></div>`}
         </div>` : ''}
         ${hist.length ? `<div class="scroll"><table class="rtable"><thead><tr><th>วันที่ / เวลา</th><th>ผู้ตรวจ</th><th>สถานะ</th><th>รายการผิดปกติ</th><th>หมายเหตุ / รูป</th></tr></thead><tbody>
           ${[...hist].reverse().slice(0, 100).map(h => `<tr>
@@ -2321,7 +2437,7 @@
             <td class="cell-full" data-lbl="หมายเหตุ"><div>${esc(h.remark || '-')}${photoToggle(h)}</div></td></tr>`).join('')}
         </tbody></table></div>` : '<div class="empty">ยังไม่มีประวัติการตรวจในช่วงเวลานี้</div>'}
       </div>`;
-      if (activeView && pts.length) drawUnifiedChart('chDetail', pts, activeView);
+      if (chartViewObj && pts.length && chartViewObj.fields.length) drawUnifiedChart('chDetail', pts, chartViewObj);
     }
 
     function drawUnifiedChart(canvasId, pts, view) {
@@ -2335,62 +2451,110 @@
         return thDate(h.date);
       });
 
-      const palette = ['#2563eb', '#059669', '#8b5cf6', '#0891b2', '#db2777', '#65a30d', '#0284c7', '#7c3aed', '#0d9488', '#4f46e5'];
+      const palette = CHART_PALETTE;
       const tempColor = '#f97316';
       let colorIdx = 0;
 
-      const ds = view.fields.map(f => {
-        const isRight = view.dual && f.unit === '°C';
-        const color = isRight ? tempColor : palette[colorIdx++ % palette.length];
-        return {
-          label: isRight ? (f.short || f.label) + ' (°C)' : (f.short || f.label),
-          data: pts.map(h => h.values[f.key] ?? null),
-          yAxisID: isRight ? 'y1' : 'y',
-          borderColor: color, backgroundColor: color,
-          borderDash: isRight ? [4, 2] : undefined,
-          pointStyle: isRight ? 'rectRot' : 'circle',
-          tension: 0.22, spanGaps: true,
-          pointRadius: pts.length > 40 ? 1.5 : pts.length > 15 ? 2 : 2.5,
-          pointBorderWidth: 0,
-          pointHoverRadius: 4.5,
-          pointHitRadius: 10,
-          borderWidth: 1.7,
-          _unit: f.unit || ''
+      let ds, scales;
+      if (view.compare) {
+        const units = [...new Set(view.fields.map(f => f.unit || ''))];
+        const axisIdFor = u => { const i = units.indexOf(u || ''); return i === 0 ? 'y' : 'y' + i; };
+        const dashes = [undefined, [5, 3], [2, 2], [8, 3, 2, 3]];
+        const shapes = ['circle', 'rectRot', 'triangle', 'rect'];
+        const unitColors = {};
+
+        ds = view.fields.map((f, idx) => {
+          const u = f.unit || '';
+          const uIdx = units.indexOf(u);
+          const color = palette[idx % palette.length];
+          if (!unitColors[u]) unitColors[u] = color;
+          else unitColors[u] = '#475569';
+          return {
+            label: `${f.short || f.label}${u ? ` (${u})` : ''}`,
+            data: pts.map(h => h.values[f.key] ?? null),
+            yAxisID: axisIdFor(u),
+            borderColor: color, backgroundColor: color,
+            borderDash: units.length > 1 ? dashes[uIdx % dashes.length] : undefined,
+            pointStyle: shapes[uIdx % shapes.length],
+            tension: 0.22, spanGaps: true,
+            pointRadius: pts.length > 40 ? 1.5 : pts.length > 15 ? 2 : 2.5,
+            pointBorderWidth: 0,
+            pointHoverRadius: 4.5,
+            pointHitRadius: 10,
+            borderWidth: 1.9,
+            _unit: u
+          };
+        });
+
+        scales = {
+          x: { ticks: { maxRotation: 40, autoSkip: true, maxTicksLimit: window.innerWidth < 640 ? 6 : 12, font: { size: 11 } } }
         };
-      });
+        units.forEach((u, i) => {
+          const id = i === 0 ? 'y' : 'y' + i;
+          const axColor = units.length > 1 ? unitColors[u] : undefined;
+          scales[id] = {
+            position: i % 2 === 0 ? 'left' : 'right',
+            title: { display: !!u, text: u, color: axColor, font: { size: 11, weight: 'bold' } },
+            ticks: axColor ? { color: axColor } : {},
+            grid: i === 0 ? {} : { drawOnChartArea: false },
+            suggestedMin: u === '%' ? 0 : undefined,
+            suggestedMax: u === '%' ? 100 : undefined
+          };
+        });
+      } else {
+        ds = view.fields.map(f => {
+          const isRight = view.dual && f.unit === '°C';
+          const color = isRight ? tempColor : palette[colorIdx++ % palette.length];
+          return {
+            label: isRight ? (f.short || f.label) + ' (°C)' : (f.short || f.label),
+            data: pts.map(h => h.values[f.key] ?? null),
+            yAxisID: isRight ? 'y1' : 'y',
+            borderColor: color, backgroundColor: color,
+            borderDash: isRight ? [4, 2] : undefined,
+            pointStyle: isRight ? 'rectRot' : 'circle',
+            tension: 0.22, spanGaps: true,
+            pointRadius: pts.length > 40 ? 1.5 : pts.length > 15 ? 2 : 2.5,
+            pointBorderWidth: 0,
+            pointHoverRadius: 4.5,
+            pointHitRadius: 10,
+            borderWidth: 1.7,
+            _unit: f.unit || ''
+          };
+        });
 
-      // Threshold reference lines on primary axis y
-      const yFields = view.dual ? view.fields.filter(f => f.unit !== '°C') : view.fields;
-      const addLimit = (label, v, color) => ds.push({
-        label, data: pts.map(() => v), yAxisID: 'y', borderColor: color,
-        borderDash: [6, 4], pointRadius: 0, pointHoverRadius: 0, borderWidth: 1.5, _isLimit: true
-      });
-      const warnGts = [...new Set(yFields.map(f => f.warnGt).filter(v => v !== undefined))];
-      const critGts = [...new Set(yFields.map(f => f.critGt).filter(v => v !== undefined))];
-      const warnLts = [...new Set(yFields.map(f => f.warnLt).filter(v => v !== undefined))];
-      const critLts = [...new Set(yFields.map(f => f.critLt).filter(v => v !== undefined))];
-      if (warnGts.length === 1 && warnGts[0] !== critGts[0]) addLimit('ค่าเริ่มผิดปกติ >' + warnGts[0], warnGts[0], '#d97706');
-      if (critGts.length) { const c = Math.min(...critGts); addLimit('เกินเกณฑ์ >' + c, c, '#e11d48'); }
-      if (warnLts.length) { const w = Math.max(...warnLts); addLimit('ค่าเริ่มผิดปกติ <' + w, w, '#d97706'); }
-      if (critLts.length) { const c = Math.max(...critLts); addLimit('เกินเกณฑ์ <' + c, c, '#e11d48'); }
+        // Threshold reference lines on primary axis y
+        const yFields = view.dual ? view.fields.filter(f => f.unit !== '°C') : view.fields;
+        const addLimit = (label, v, color) => ds.push({
+          label, data: pts.map(() => v), yAxisID: 'y', borderColor: color,
+          borderDash: [6, 4], pointRadius: 0, pointHoverRadius: 0, borderWidth: 1.5, _isLimit: true
+        });
+        const warnGts = [...new Set(yFields.map(f => f.warnGt).filter(v => v !== undefined))];
+        const critGts = [...new Set(yFields.map(f => f.critGt).filter(v => v !== undefined))];
+        const warnLts = [...new Set(yFields.map(f => f.warnLt).filter(v => v !== undefined))];
+        const critLts = [...new Set(yFields.map(f => f.critLt).filter(v => v !== undefined))];
+        if (warnGts.length === 1 && warnGts[0] !== critGts[0]) addLimit('ค่าเริ่มผิดปกติ >' + warnGts[0], warnGts[0], '#d97706');
+        if (critGts.length) { const c = Math.min(...critGts); addLimit('เกินเกณฑ์ >' + c, c, '#e11d48'); }
+        if (warnLts.length) { const w = Math.max(...warnLts); addLimit('ค่าเริ่มผิดปกติ <' + w, w, '#d97706'); }
+        if (critLts.length) { const c = Math.max(...critLts); addLimit('เกินเกณฑ์ <' + c, c, '#e11d48'); }
 
-      const primaryUnit = yFields[0]?.unit || '';
-      const scales = {
-        x: { ticks: { maxRotation: 40, autoSkip: true, maxTicksLimit: window.innerWidth < 640 ? 6 : 12, font: { size: 11 } } },
-        y: {
-          position: 'left',
-          title: { display: !!primaryUnit, text: primaryUnit, font: { size: 11, weight: 'bold' } },
-          suggestedMin: primaryUnit === '%' ? 0 : undefined,
-          suggestedMax: primaryUnit === '%' ? 100 : undefined
+        const primaryUnit = yFields[0]?.unit || '';
+        scales = {
+          x: { ticks: { maxRotation: 40, autoSkip: true, maxTicksLimit: window.innerWidth < 640 ? 6 : 12, font: { size: 11 } } },
+          y: {
+            position: 'left',
+            title: { display: !!primaryUnit, text: primaryUnit, font: { size: 11, weight: 'bold' } },
+            suggestedMin: primaryUnit === '%' ? 0 : undefined,
+            suggestedMax: primaryUnit === '%' ? 100 : undefined
+          }
+        };
+        if (view.dual) {
+          scales.y1 = {
+            position: 'right',
+            title: { display: true, text: '°C', color: tempColor, font: { size: 11, weight: 'bold' } },
+            ticks: { color: tempColor },
+            grid: { drawOnChartArea: false }
+          };
         }
-      };
-      if (view.dual) {
-        scales.y1 = {
-          position: 'right',
-          title: { display: true, text: '°C', color: tempColor, font: { size: 11, weight: 'bold' } },
-          ticks: { color: tempColor },
-          grid: { drawOnChartArea: false }
-        };
       }
 
       state.charts.detail = new Chart(document.getElementById(canvasId), {
@@ -2423,8 +2587,11 @@
       const m = MACHINES.find(x => x.id === state.sel), sys = getSystem(m.systemId);
       const hist = filterByRange(state.byMachine[m.id] || []);
       const pts = hist.filter(h => h.status === 'R');
-      const views = buildChartViews(sys, pts);
+      const views = buildChartViews(sys, pts, m.id);
       const view = views.find(v => v.id === state.chartView) || views[0];
+      const viewTitle = view.compare
+        ? 'เทียบค่า: ' + resolveCompareFields(view.fields).map(f => f.short || f.label).join(' vs ')
+        : view.label;
       const rangeLbl = (CHART_RANGES.find(r => r.id === state.chartRange) || { label: 'ทั้งหมด' }).label;
       const nowStr = new Date().toLocaleString('th-TH', { day: 'numeric', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' }) + ' น.';
 
@@ -2442,7 +2609,7 @@
       ctx.textBaseline = 'top';
       ctx.fillStyle = '#0f172a';
       ctx.font = `700 ${Math.round(18 * dpr)}px "Noto Sans Thai", system-ui, sans-serif`;
-      ctx.fillText(`${m.name}  |  ${view.label}`, pad, Math.round(18 * dpr));
+      ctx.fillText(`${m.name}  |  ${viewTitle}`, pad, Math.round(18 * dpr));
 
       ctx.fillStyle = '#64748b';
       ctx.font = `500 ${Math.round(12.5 * dpr)}px "Noto Sans Thai", system-ui, sans-serif`;
@@ -2459,7 +2626,7 @@
 
       const safe = s => String(s).replace(/[^\w\-\u0E00-\u0E7F]+/g, '_').replace(/^_|_$/g, '');
       const a = document.createElement('a');
-      a.download = `Chart_${safe(m.name)}_${safe(view.label)}_${ymd(new Date())}.png`;
+      a.download = `Chart_${safe(m.name)}_${safe(viewTitle)}_${ymd(new Date())}.png`;
       a.href = out.toDataURL('image/png');
       a.click();
     }
@@ -2500,6 +2667,16 @@
       }
       if (e.target.closest('#btnHidePhoto')) { state.photoRound = ''; return renderDetail(); }
       if (e.target.closest('#btnSaveChart')) { saveDetailChart(); return; }
+      if (e.target.closest('#btnCmpClear')) { state.compareKeys = []; return renderDetail(); }
+      const cmpKey = e.target.closest('[data-cmp-key]');
+      if (cmpKey) {
+        const k = cmpKey.dataset.cmpKey;
+        const cur = Array.isArray(state.compareKeys) ? [...state.compareKeys] : [];
+        const i = cur.indexOf(k);
+        if (i >= 0) cur.splice(i, 1); else cur.push(k);
+        state.compareKeys = cur;
+        return renderDetail();
+      }
       const cview = e.target.closest('[data-cview]');
       if (cview) { state.chartView = cview.dataset.cview; return renderDetail(); }
       const crange = e.target.closest('[data-crange]');
@@ -2514,7 +2691,7 @@
       if (sysBtn) { closeSchedTip(); state.sys = sysBtn.dataset.sys; return render(); }
       if (e.target.closest('#btnCloseDetail')) { state.sel = null; return render(); }
       const mEl = e.target.closest('[data-m]');
-      if (mEl) { closeSchedTip(); state.sel = mEl.dataset.m; state.chartView = null; state.photoRound = ''; render(); document.getElementById('detailCard')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+      if (mEl) { closeSchedTip(); state.sel = mEl.dataset.m; state.chartView = null; state.compareKeys = null; state.photoRound = ''; render(); document.getElementById('detailCard')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
     });
     document.getElementById('schedTip').addEventListener('click', e => {
       e.stopPropagation();
@@ -2523,7 +2700,7 @@
       if (row) {
         const id = row.dataset.tipM;
         closeSchedTip();
-        state.sel = id; state.chartView = null; state.photoRound = '';
+        state.sel = id; state.chartView = null; state.compareKeys = null; state.photoRound = '';
         render();
         document.getElementById('detailCard')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }

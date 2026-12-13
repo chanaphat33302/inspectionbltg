@@ -186,6 +186,16 @@ const SYSTEMS = [
           { key: 'lub_de', label: 'Lubricant DE (%)', short: 'Lub DE', unit: '%', warnLt: 50, critLt: 30 },
           { key: 'lub_nde', label: 'Lubricant NDE (%)', short: 'Lub NDE', unit: '%', warnLt: 50, critLt: 30 },
         ]
+      },
+      {
+        id: 'idf31_op', title: 'ค่าการทำงาน IDF31 (Operating Parameters)', type: 'numeric', cols: 4,
+        onlyMachines: ['fan__BL31__BL31_ID_Fan'],
+        fields: [
+          { key: 'damper_pct', label: '% Damper', short: '% Damper', unit: '%' },
+          { key: 'rpm', label: 'รอบ (RPM)', short: 'รอบ (RPM)', unit: 'RPM' },
+          { key: 'load_thr', label: 'Load (T/hr)', short: 'Load (T/hr)', unit: 'T/hr' },
+          { key: 'furnace_press', label: 'Furnace Pressure (mmH2O)', short: 'Furnace Press', unit: 'mmH2O', allowNegative: true, placeholder: 'เช่น -5', hint: 'ใส่ค่าติดลบได้ เช่น -5' },
+        ]
       }
     ],
     summaryGroups: [
