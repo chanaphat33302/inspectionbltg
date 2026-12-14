@@ -302,6 +302,7 @@
       padding: 9px 11px;
       color: #fff;
       cursor: pointer;
+      touch-action: manipulation;
       border: 2px solid transparent;
       min-height: 60px;
       display: flex;
@@ -310,9 +311,11 @@
       transition: transform 0.1s, box-shadow 0.12s;
     }
 
-    .tile:hover {
-      transform: translateY(-1px);
-      box-shadow: 0 4px 10px rgba(15, 23, 42, 0.12);
+    @media (hover: hover) {
+      .tile:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 10px rgba(15, 23, 42, 0.12);
+      }
     }
 
     .tile b {
@@ -1057,8 +1060,8 @@
     #lightbox {
       position: fixed;
       inset: 0;
-      background: rgba(15, 23, 42, 0.92);
-      backdrop-filter: blur(4px);
+      background: rgba(15, 23, 42, 0.94);
+      overscroll-behavior: contain;
       z-index: 50;
       display: none;
       align-items: center;
@@ -1447,13 +1450,16 @@
 
     .sch-chip.link {
       cursor: pointer;
+      touch-action: manipulation;
       transition: background 0.12s, border-color 0.12s;
     }
 
-    .sch-chip.link:hover {
-      background: #e0e7ff;
-      border-color: #818cf8;
-      color: #312e81;
+    @media (hover: hover) {
+      .sch-chip.link:hover {
+        background: #e0e7ff;
+        border-color: #818cf8;
+        color: #312e81;
+      }
     }
 
     .sch-chip.link.on {
@@ -1820,14 +1826,15 @@
     let isLoading = false;
     const CHART_PALETTE = ['#2563eb', '#059669', '#f97316', '#8b5cf6', '#db2777', '#0891b2', '#65a30d', '#dc2626', '#7c3aed', '#0d9488'];
 
-    // ---------- pump sub-groups & map groups (separate pumps by inspection schedule) ----------
+    // ---------- map groups (aligned with weekly inspection schedule) ----------
+    const isDeaeratorLiftPump = m => m.systemId === 'pump' && m.zone === 'LiftPump' && !m.name.includes('ขี้เถ้า');
+    const isSlatFront = m => m.systemId === 'slat' && m.name.includes('หน้าเตา');
     const PUMP_GROUPS = [
       {
         id: 'pump_water', name: 'ปั๊มระบบน้ำ',
         match: m => m.systemId === 'pump' && (
           m.zone === 'WaterPlant' ||
-          m.zone === 'Cooling Block1,3' ||
-          (m.zone === 'LiftPump' && !m.name.includes('ขี้เถ้า'))
+          m.zone === 'Cooling Block1,3'
         )
       },
       {
@@ -1846,11 +1853,13 @@
         )
       }
     ];
-    const MAP_GROUPS = SYSTEMS.flatMap(s =>
-      s.id === 'pump'
-        ? PUMP_GROUPS
-        : [{ id: s.id, name: s.name, match: m => m.systemId === s.id }]
-    );
+    const MAP_GROUPS = SYSTEMS.flatMap(s => {
+      if (s.id === 'pump') return PUMP_GROUPS;
+      if (s.id === 'slat') return [{ id: 'slat', name: s.name, match: m => m.systemId === 'slat' && !isSlatFront(m) }];
+      if (s.id === 'bfp') return [{ id: 'bfp', name: 'Feed Pump & Lift Pump', match: m => m.systemId === 'bfp' || isDeaeratorLiftPump(m) }];
+      if (s.id === 'stoker') return [{ id: 'stoker', name: 'สะพานหน้าเตา และ Stoker', match: m => m.systemId === 'stoker' || isSlatFront(m) }];
+      return [{ id: s.id, name: s.name, match: m => m.systemId === s.id }];
+    });
     const getMapGroup = id => MAP_GROUPS.find(g => g.id === id);
     const machinesInGroup = id => {
       if (id === 'all') return MACHINES;
@@ -1879,11 +1888,11 @@
         dow: 2, day: 'อังคาร', cls: 'd-tue',
         m: ['BC14', 'BC15/0', 'BC15/1', 'BC15/2', 'BC15/3', 'BC15/4', 'BC19', 'BC24'],
         a: ['ปั๊ม Block 2', 'ปั๊มระบบขี้เถ้า'],
-        n: ['ระบบ Boiler Feed Pump', 'Stoker']
+        n: ['Feed Pump & Lift Pump', 'สะพานหน้าเตา และ Stoker']
       },
       {
         dow: 3, day: 'พุธ', cls: 'd-wed',
-        m: ['BC16', 'BC17', 'BC18', 'ใบปาดหน้าเตา', 'Air compressor'],
+        m: ['BC16', 'BC17', 'BC18', 'SC01', 'SC02', 'SC04', 'SC08', 'SC11/1', 'SC12/0', 'Air compressor'],
         a: ['SC01', 'SC02', 'BC03', 'BC04', 'BC05', 'BC06', 'BC07', 'SC08', 'BC09/0', 'BC09/1', 'BC10', 'BC13'],
         n: ['ระบบ Bagasse Feeder', 'Modulate Air Damper']
       },
@@ -1902,8 +1911,7 @@
     const SCHED_SYS_MAP = {
       'ปั๊มระบบน้ำ': 'pump_water', 'ปั๊มโซนนอก': 'pump_outside', 'ปั๊ม Block 2': 'pump_block2', 'ปั๊มระบบขี้เถ้า': 'pump_ash',
       'ระบบพัดลม': 'fan', 'ปั๊มลม': 'aircomp', 'Air compressor': 'aircomp',
-      'ระบบ Boiler Feed Pump': 'bfp', 'Stoker': 'stoker', 'ระบบ Bagasse Feeder': 'bgfd',
-      'ใบปาดหน้าเตา': 'slat'
+      'Feed Pump & Lift Pump': 'bfp', 'สะพานหน้าเตา และ Stoker': 'stoker', 'ระบบ Bagasse Feeder': 'bgfd'
     };
     const dotClass = lv => lv === 'normal' ? 'ok' : lv === 'warning' ? 'warn' : (lv === 'critical' || lv === 'fault') ? 'crit' : lv === 'standby' ? 'stby' : 'none';
     function worstLevelOf(ms) {
@@ -2390,7 +2398,9 @@
       if (state.charts.detail) { state.charts.detail.destroy(); delete state.charts.detail; }
       const box = document.getElementById('detail'); if (!box) return;
       if (!state.sel) { box.innerHTML = ''; return; }
-      const m = MACHINES.find(x => x.id === state.sel), sys = getSystem(m.systemId);
+      const m = MACHINES.find(x => x.id === state.sel);
+      const sys = m ? getSystem(m.systemId) : null;
+      if (!m || !sys) { state.sel = null; box.innerHTML = ''; return; }
       const allHist = state.byMachine[m.id] || [], r = latestOf(m.id);
       const hist = filterByRange(allHist);
       const pts = hist.filter(h => h.status === 'R');
@@ -2631,7 +2641,9 @@
     function saveDetailChart() {
       const src = document.getElementById('chDetail');
       if (!src || !state.sel) return;
-      const m = MACHINES.find(x => x.id === state.sel), sys = getSystem(m.systemId);
+      const m = MACHINES.find(x => x.id === state.sel);
+      const sys = m ? getSystem(m.systemId) : null;
+      if (!m || !sys) return;
       const hist = filterByRange(state.byMachine[m.id] || []);
       const pts = hist.filter(h => h.status === 'R');
       const views = buildChartViews(sys, pts, m.id);
@@ -2753,7 +2765,13 @@
     document.addEventListener('click', e => {
       if (activeTipChip && !e.target.closest('#schedTip, [data-sched-sys]')) closeSchedTip();
     });
-    window.addEventListener('resize', closeSchedTip);
+    let lastInnerWidth = window.innerWidth;
+    window.addEventListener('resize', () => {
+      if (window.innerWidth !== lastInnerWidth) {
+        lastInnerWidth = window.innerWidth;
+        closeSchedTip();
+      }
+    });
     document.getElementById('app').addEventListener('change', e => {
       if (e.target.id === 'selPhotoRound') { state.photoRound = e.target.value; renderDetail(); }
     });
