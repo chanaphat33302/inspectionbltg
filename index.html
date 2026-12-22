@@ -275,7 +275,8 @@
     // ---------- state ----------
     const params = new URLSearchParams(location.search);
     const requestedId = params.get('m');
-    const found = MACHINES.find(m => m.id === requestedId);
+    const resolvedId = (typeof LEGACY_MACHINE_IDS !== 'undefined' && LEGACY_MACHINE_IDS[requestedId]) || requestedId;
+    const found = MACHINES.find(m => m.id === resolvedId);
     const isLocked = !!found && params.get('lock') === '1';
     if (isLocked) {
       const q = document.getElementById('navQr'); if (q) q.style.display = 'none';

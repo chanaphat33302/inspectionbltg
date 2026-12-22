@@ -20,6 +20,7 @@
 
     .ctrl-select {
       width: auto;
+      max-width: 100%;
       min-height: 36px;
       padding: 6px 10px;
       font-size: 13px;
@@ -701,6 +702,7 @@
       font-size: 12px;
       font-weight: 600;
       cursor: pointer;
+      touch-action: manipulation;
       transition: all 0.12s;
     }
 
@@ -743,7 +745,7 @@
     }
 
     .chartbox.tall {
-      height: 390px;
+      height: 420px;
     }
 
     .chartbox.single {
@@ -783,7 +785,7 @@
       }
 
       .chartbox.tall {
-        height: 270px;
+        height: 340px;
       }
 
       .chartbox.single {
@@ -1751,7 +1753,7 @@
         <div class="ctrl-group">
           <span class="pill" id="demoPill" style="display:none">DEMO</span>
           <select id="selPeriod" class="ctrl-select" aria-label="ช่วงวันที่ถือว่าตรวจแล้ว">
-            <option value="7">รอบ 7 วัน</option>
+            <option value="week">รอบสัปดาห์ (จ. 00:00)</option>
             <option value="14">รอบ 14 วัน</option>
             <option value="30">รอบ 30 วัน</option>
           </select>
@@ -1785,10 +1787,10 @@
     const LV_RANK = { fault: 4, critical: 3, warning: 2, normal: 1, standby: 0, none: -1 };
     const LV_COLOR = { fault: '#881337', critical: '#e11d48', warning: '#d97706', normal: '#059669', standby: '#64748b', none: '#cbd5e1' };
     const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    const parseYmd = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
-    const daysAgo = s => Math.round((parseYmd(ymd(new Date())) - parseYmd(s)) / 86400000);
-    const thDate = s => { const d = parseYmd(s); return d.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' }); };
-    const thShortDate = s => { const d = parseYmd(s); return d.toLocaleDateString('th-TH', { day: 'numeric', month: 'short' }); };
+    const parseYmd = s => { const [y, m, d] = String(s || '').split('-').map(Number); return (y && m && d) ? new Date(y, m - 1, d) : new Date(NaN); };
+    const daysAgo = s => { const d = parseYmd(s); return isNaN(d) ? 9999 : Math.round((parseYmd(ymd(new Date())) - d) / 86400000); };
+    const thDate = s => { const d = parseYmd(s); return isNaN(d) ? String(s || '-') : d.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' }); };
+    const thShortDate = s => { const d = parseYmd(s); return isNaN(d) ? String(s || '-') : d.toLocaleDateString('th-TH', { day: 'numeric', month: 'short' }); };
     const thTime = ms => ms ? new Date(ms).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + ' น.' : '';
     const thHHMM = ms => ms ? new Date(ms).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) : '';
     const ago = n => n <= 0 ? 'วันนี้' : n + ' วันที่แล้ว';
@@ -1822,7 +1824,7 @@
 
     const params = new URLSearchParams(location.search);
     const DEMO = params.get('demo') === '1' || !CONFIG.APPS_SCRIPT_URL;
-    const state = { period: 7, sys: 'all', schedGroup: null, sel: null, chartView: null, chartRange: 'all', compareKeys: null, photoRound: '', showAllTiles: false, showAllHist: false, records: [], latest: {}, byMachine: {}, charts: {}, error: '' };
+    const state = { period: 'week', sys: 'all', schedGroup: null, sel: null, chartView: null, chartRange: 'all', compareKeys: null, photoRound: '', showAllTiles: false, showAllHist: false, records: [], latest: {}, byMachine: {}, charts: {}, error: '' };
     let isLoading = false;
     const CHART_PALETTE = ['#2563eb', '#059669', '#f97316', '#8b5cf6', '#db2777', '#0891b2', '#65a30d', '#dc2626', '#7c3aed', '#0d9488'];
 
@@ -1832,10 +1834,11 @@
     const PUMP_GROUPS = [
       {
         id: 'pump_water', name: 'ปั๊มระบบน้ำ',
-        match: m => m.systemId === 'pump' && (
-          m.zone === 'WaterPlant' ||
-          m.zone === 'Cooling Block1,3'
-        )
+        match: m => m.systemId === 'pump' && m.zone === 'WaterPlant'
+      },
+      {
+        id: 'pump_cooling', name: 'ระบบน้ำ Cooling',
+        match: m => m.systemId === 'pump' && m.zone === 'Cooling Block1,3'
       },
       {
         id: 'pump_outside', name: 'ปั๊มโซนนอก',
@@ -1881,12 +1884,12 @@
       {
         dow: 1, day: 'จันทร์', cls: 'd-mon',
         m: ['A1', 'A2', 'A3', 'A4', 'A5', 'SC11/0', 'SC11/1', 'BC12/0', 'BC12/3', 'BC12/4'],
-        a: ['ปั๊มระบบน้ำ', 'ปั๊มโซนนอก'],
+        a: ['ปั๊มระบบน้ำ', 'ระบบน้ำ Cooling', 'ปั๊มโซนนอก'],
         n: ['ระบบพัดลม', 'ปั๊มลม']
       },
       {
         dow: 2, day: 'อังคาร', cls: 'd-tue',
-        m: ['BC14', 'BC15/0', 'BC15/1', 'BC15/2', 'BC15/3', 'BC15/4', 'BC19', 'BC24'],
+        m: ['BC14', 'BC15/0', 'BC15/1', 'BC15/2', 'BC15/3', 'BC15/4', 'BC19', 'BC24', 'BC25'],
         a: ['ปั๊ม Block 2', 'ปั๊มระบบขี้เถ้า'],
         n: ['Feed Pump & Lift Pump', 'สะพานหน้าเตา และ Stoker']
       },
@@ -1909,14 +1912,16 @@
       return map;
     })();
     const SCHED_SYS_MAP = {
-      'ปั๊มระบบน้ำ': 'pump_water', 'ปั๊มโซนนอก': 'pump_outside', 'ปั๊ม Block 2': 'pump_block2', 'ปั๊มระบบขี้เถ้า': 'pump_ash',
+      'ปั๊มระบบน้ำ': 'pump_water', 'ระบบน้ำ Cooling': 'pump_cooling', 'ปั๊มโซนนอก': 'pump_outside', 'ปั๊ม Block 2': 'pump_block2', 'ปั๊มระบบขี้เถ้า': 'pump_ash',
       'ระบบพัดลม': 'fan', 'ปั๊มลม': 'aircomp', 'Air compressor': 'aircomp',
       'Feed Pump & Lift Pump': 'bfp', 'สะพานหน้าเตา และ Stoker': 'stoker', 'ระบบ Bagasse Feeder': 'bgfd'
     };
     const dotClass = lv => lv === 'normal' ? 'ok' : lv === 'warning' ? 'warn' : (lv === 'critical' || lv === 'fault') ? 'crit' : lv === 'standby' ? 'stby' : 'none';
+    const isThisWeek = r => !!r && r.date >= ymd(currentWeekStart());
+    const weekLevelFor = id => { const r = latestOf(id); return isThisWeek(r) ? r.level : 'none'; };
     function worstLevelOf(ms) {
       let best = 'none';
-      ms.forEach(m => { const lv = levelFor(m.id); if (LV_RANK[lv] > LV_RANK[best]) best = lv; });
+      ms.forEach(m => { const lv = weekLevelFor(m.id); if (LV_RANK[lv] > LV_RANK[best]) best = lv; });
       return best;
     }
     function currentShiftKey() {
@@ -1926,14 +1931,27 @@
     function renderSchedChip(label) {
       const m = MACHINE_BY_CODE[label.toUpperCase().replace(/[\s-]+/g, '')];
       if (m) {
-        const lv = levelFor(m.id);
-        return `<span class="sch-chip link" data-m="${esc(m.id)}" title="ดูรายละเอียด ${esc(m.name)} (${LV_TH[lv]})"><i class="st ${dotClass(lv)}"></i>${esc(label)}</span>`;
+        const r = latestOf(m.id), inWeek = isThisWeek(r), lv = inWeek ? r.level : 'none';
+        const tip = r
+          ? `${m.name} (${inWeek ? LV_TH[lv] : 'ยังไม่ตรวจสัปดาห์นี้'})\nตรวจล่าสุด: ${thDate(r.date)}${r.receivedAt ? ' ' + thTime(r.receivedAt) : ''} (${ago(daysAgo(r.date))})`
+          : `${m.name} · ยังไม่เคยตรวจ`;
+        return `<span class="sch-chip link" data-m="${esc(m.id)}" title="${esc(tip).replace(/\n/g, '&#10;')}"><i class="st ${dotClass(lv)}"></i>${esc(label)}</span>`;
       }
       const grpId = SCHED_SYS_MAP[label];
       if (grpId) {
         const ms = machinesInGroup(grpId);
         const lv = worstLevelOf(ms);
-        return `<span class="sch-chip link" data-sched-sys="${grpId}" data-sched-lbl="${esc(label)}" title="แตะเพื่อดูว่าตรวจตัวไหนแล้วบ้าง (${ms.length} เครื่อง)"><i class="st ${dotClass(lv)}"></i>${esc(label)}<span class="cnt">(${ms.length})</span></span>`;
+        const weekN = ms.filter(x => isThisWeek(latestOf(x.id))).length;
+        let lastRec = null;
+        ms.forEach(x => {
+          const rx = latestOf(x.id);
+          if (rx && (!lastRec || rx.date > lastRec.date || (rx.date === lastRec.date && (rx.receivedAt || 0) > (lastRec.receivedAt || 0)))) lastRec = rx;
+        });
+        const lastTxt = lastRec
+          ? `ตรวจล่าสุด: ${thDate(lastRec.date)}${lastRec.receivedAt ? ' ' + thTime(lastRec.receivedAt) : ''} (${ago(daysAgo(lastRec.date))})`
+          : 'ยังไม่เคยตรวจ';
+        const tip = `${label} · ตรวจแล้วสัปดาห์นี้ ${weekN}/${ms.length} เครื่อง\n${lastTxt}`;
+        return `<span class="sch-chip link" data-sched-sys="${grpId}" data-sched-lbl="${esc(label)}" title="${esc(tip).replace(/\n/g, '&#10;')}"><i class="st ${dotClass(lv)}"></i>${esc(label)}<span class="cnt">(${weekN}/${ms.length})</span></span>`;
       }
       return `<span class="sch-chip">${esc(label)}</span>`;
     }
@@ -1949,15 +1967,15 @@
       closeSchedTip();
       const grp = getMapGroup(grpId); if (!grp) return;
       const ms = machinesInGroup(grp.id);
-      const freshN = ms.filter(m => !isStale(m.id)).length;
+      const weekN = ms.filter(m => isThisWeek(latestOf(m.id))).length;
       const tip = document.getElementById('schedTip');
       tip.innerHTML = `<div class="stip-head">
-          <div><b>${esc(label || grp.name)}</b><small>ตรวจแล้วในรอบ ${state.period} วัน: ${freshN}/${ms.length} เครื่อง</small></div>
+          <div><b>${esc(label || grp.name)}</b><small>ตรวจแล้วสัปดาห์นี้: ${weekN}/${ms.length} เครื่อง</small></div>
           <button type="button" class="stip-close" id="btnCloseTip" aria-label="ปิด">✕</button>
         </div>
         <div class="stip-list">${ms.map(m => {
-        const r = latestOf(m.id), lv = levelFor(m.id), fresh = !isStale(m.id);
-        return `<button type="button" class="stip-row ${fresh ? 'fresh' : ''}" data-tip-m="${esc(m.id)}">
+        const r = latestOf(m.id), inWeek = isThisWeek(r), lv = inWeek ? r.level : 'none';
+        return `<button type="button" class="stip-row ${inWeek ? 'fresh' : ''}" data-tip-m="${esc(m.id)}">
             <span class="l"><i class="dot" style="background:${LV_COLOR[lv]}"></i><span class="nm">${esc(m.name)}</span></span>
             <span class="when">${r ? thShortDate(r.date) : 'ยังไม่ตรวจ'}</span>
           </button>`;
@@ -1983,7 +2001,7 @@
       const shiftInfo = SHIFTS.find(s => s.key === activeSh);
       const nowItems = todayRow?.allDay ? [todayRow.allDay] : (todayRow?.[activeSh] || []);
       return `<div class="card">
-        <h2 class="card-title">📅 ตารางตรวจสอบเครื่องจักร รายสัปดาห์ <small>ประจำฤดูหีบ 2569/70 · แตะชื่อเครื่องหรือกลุ่มเพื่อดูรายชื่อและสถานะ</small></h2>
+        <h2 class="card-title">📅 ตารางตรวจสอบเครื่องจักร รายสัปดาห์ <small>ประจำฤดูหีบ 2569/70 · แสดงสถานะเฉพาะที่ตรวจแล้วสัปดาห์นี้ (รีเซ็ตทุกจันทร์ 00:00 น.)</small></h2>
         <div class="sched-now">
           <span style="display:inline-flex;align-items:center;gap:7px;font-weight:700"><i class="dot"></i>ตอนนี้: วัน${todayRow.day} · ${shiftInfo.name} <span class="num muted" style="font-weight:500">(${shiftInfo.time})</span></span>
           <div class="sch-chips">${nowItems.length ? (todayRow.allDay ? `<b>${esc(todayRow.allDay)}</b>` : nowItems.map(renderSchedChip).join('')) : '<span class="muted">ไม่มีรอบตรวจหลักในกะนี้</span>'}</div>
@@ -2108,10 +2126,12 @@
       isLoading = true;
       state.error = '';
       document.getElementById('updated').textContent = 'กำลังโหลด…';
+      const ctl = new AbortController();
+      const timer = setTimeout(() => ctl.abort(), 30000);
       try {
         if (DEMO) { state.records = genDemo(); }
         else {
-          const res = await fetch(`${CONFIG.APPS_SCRIPT_URL}?action=data&days=180&token=${encodeURIComponent(CONFIG.TOKEN)}`);
+          const res = await fetch(`${CONFIG.APPS_SCRIPT_URL}?action=data&days=180&token=${encodeURIComponent(CONFIG.TOKEN)}`, { signal: ctl.signal });
           let j; try { j = await res.json(); } catch { throw new Error('เซิร์ฟเวอร์ตอบกลับไม่ถูกต้อง — ตรวจ Deploy (Anyone) และ New version หลังแก้ Code.gs'); }
           if (!j.ok) throw new Error(j.error === 'unauthorized' ? 'TOKEN ไม่ตรงกับ Code.gs' : j.error);
           if (!Array.isArray(j.inspections) || j.service) throw new Error('Apps Script ที่ Deploy อยู่ยังเป็นเวอร์ชันเก่า (ไม่รองรับ Dashboard) — วางโค้ด Code.gs ใหม่ แล้วไปที่ Deploy → Manage deployments → ไอคอนดินสอ → Version: New version → Deploy');
@@ -2119,14 +2139,28 @@
         }
         document.getElementById('demoPill').style.display = DEMO ? 'inline-block' : 'none';
         document.getElementById('updated').textContent = 'อัปเดต ' + new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + ` · ${state.records.length} รายการตรวจ`;
-      } catch (e) { state.error = e.message; document.getElementById('updated').textContent = 'โหลดข้อมูลไม่สำเร็จ'; }
-      finally { isLoading = false; }
+      } catch (e) {
+        state.error = e && e.name === 'AbortError'
+          ? 'เชื่อมต่อเกินเวลา 30 วินาที — ตรวจสอบสัญญาณอินเทอร์เน็ตแล้วลองใหม่'
+          : (e?.message || 'เชื่อมต่อไม่สำเร็จ');
+        document.getElementById('updated').textContent = 'โหลดข้อมูลไม่สำเร็จ';
+      } finally {
+        clearTimeout(timer);
+        isLoading = false;
+      }
       index(); render();
     }
 
     function index() {
       state.byMachine = {}; state.latest = {};
       state.records.forEach(r => {
+        if (!r || !r.machineId || !r.date) return;
+        const mid = (typeof LEGACY_MACHINE_IDS !== 'undefined' && LEGACY_MACHINE_IDS[r.machineId]) || r.machineId;
+        if (mid !== r.machineId) {
+          r.machineId = mid;
+          const mm = MACHINES.find(x => x.id === mid);
+          if (mm) r.machine = mm.name;
+        }
         // Re-evaluate status & issues from raw values using current SYSTEMS thresholds
         const sys = getSystem(r.systemId);
         if (sys && r.status === 'R' && r.values && Object.keys(r.values).length) {
@@ -2136,13 +2170,30 @@
         (state.byMachine[r.machineId] ||= []).push(r);
       });
       Object.entries(state.byMachine).forEach(([id, arr]) => {
-        arr.sort((a, b) => a.date.localeCompare(b.date) || a.receivedAt - b.receivedAt);
+        arr.sort((a, b) => String(a.date).localeCompare(String(b.date)) || (a.receivedAt || 0) - (b.receivedAt || 0));
         state.latest[id] = arr[arr.length - 1];
       });
     }
     const latestOf = id => state.latest[id] || null;
     const levelFor = id => latestOf(id)?.level || 'none';
-    const isStale = id => { const r = latestOf(id); return !r || daysAgo(r.date) > state.period; };
+    function currentWeekStart(now = new Date()) {
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+      d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+      return d;
+    }
+    function periodLabel() {
+      return state.period === 'week' ? 'รอบสัปดาห์นี้' : `รอบ ${state.period} วัน`;
+    }
+    function periodRangeHint() {
+      if (state.period === 'week') return `เริ่ม จ. ${thShortDate(ymd(currentWeekStart()))} 00:00 น.`;
+      return `ย้อนหลัง ${state.period} วัน`;
+    }
+    const isStale = id => {
+      const r = latestOf(id);
+      if (!r) return true;
+      if (state.period === 'week') return r.date < ymd(currentWeekStart());
+      return daysAgo(r.date) > state.period;
+    };
 
     // ---------- render ----------
     function destroyCharts() { Object.values(state.charts).forEach(c => c.destroy()); state.charts = {}; }
@@ -2209,27 +2260,40 @@
       closeSchedTip();
       destroyCharts();
       const app = document.getElementById('app');
-      if (state.error) { app.innerHTML = `<div class="banner err"><b>โหลดข้อมูลไม่สำเร็จ:</b> ${esc(state.error)}</div>`; return; }
+      if (state.error && !state.records.length) {
+        app.innerHTML = `<div class="banner err"><b>โหลดข้อมูลไม่สำเร็จ:</b> ${esc(state.error)}<br><button type="button" class="btn btn-primary btn-sm" id="btnRetry">ลองโหลดใหม่ ↻</button></div>`;
+        return;
+      }
 
-      const counts = { fault: 0, critical: 0, warning: 0, normal: 0, standby: 0, none: 0 };
-      let fresh = 0;
-      MACHINES.forEach(m => { counts[levelFor(m.id)]++; if (!isStale(m.id)) fresh++; });
+      const counts = { fault: 0, critical: 0, warning: 0, normal: 0, standby: 0 };
+      let fresh = 0, neverCount = 0;
+      MACHINES.forEach(m => {
+        const r = latestOf(m.id);
+        if (!r) neverCount++;
+        if (!isStale(m.id)) {
+          fresh++;
+          if (counts[r.level] !== undefined) counts[r.level]++;
+        }
+      });
       const total = MACHINES.length, staleN = total - fresh, pct = Math.round(fresh / total * 100);
+      const pLbl = periodLabel();
       const kpi = (cls, n, t, s = '', extra = '') => `<div class="kpi ${cls}"><div class="n">${n}</div><div class="t">${t}</div><div class="s">${s}</div>${extra}</div>`;
 
       const alerts = MACHINES.filter(m => ['fault', 'critical', 'warning'].includes(levelFor(m.id)))
         .sort((a, b) => LV_RANK[levelFor(b.id)] - LV_RANK[levelFor(a.id)] || latestOf(b.id).date.localeCompare(latestOf(a.id).date));
-      const recent = [...state.records].sort((a, b) => b.date.localeCompare(a.date) || b.receivedAt - a.receivedAt).slice(0, 15);
+      const recent = state.records.filter(r => r && r.date)
+        .sort((a, b) => String(b.date).localeCompare(String(a.date)) || (b.receivedAt || 0) - (a.receivedAt || 0)).slice(0, 15);
 
       app.innerHTML = `
+        ${state.error ? `<div class="banner err" style="margin-bottom:0"><b>อัปเดตล่าสุดไม่สำเร็จ:</b> ${esc(state.error)} (กำลังแสดงข้อมูลก่อนหน้า) <button type="button" class="btn btn-ghost btn-sm" id="btnRetry" style="margin-top:0;margin-left:6px">ลองใหม่ ↻</button></div>` : ''}
         <div class="kpis">
-          ${kpi('cover', `${fresh}<span style="font-size:16px" class="muted">/${total}</span>`, `ตรวจแล้วในรอบ ${state.period} วัน`, `${pct}% ของเครื่องทั้งหมด`, `<div class="prog"><i style="width:${pct}%"></i></div>`)}
-          ${kpi('normal', counts.normal, 'ปกติ', 'สถานะล่าสุด')}
-          ${kpi('warning', counts.warning, 'ค่าเริ่มผิดปกติ', 'สถานะล่าสุด')}
-          ${kpi('critical', counts.critical, 'เกินเกณฑ์', 'สถานะล่าสุด')}
-          ${kpi('fault', counts.fault, 'ขัดข้อง (F)', 'สถานะล่าสุด')}
-          ${kpi('standby', counts.standby, 'หยุดรอ (S)', 'สถานะล่าสุด')}
-          ${kpi('stale', staleN, `ค้างตรวจ`, `ยังไม่เคยตรวจ ${counts.none}`)}
+          ${kpi('cover', `${fresh}<span style="font-size:16px" class="muted">/${total}</span>`, state.period === 'week' ? 'ตรวจแล้วรอบสัปดาห์นี้' : `ตรวจแล้วในรอบ ${state.period} วัน`, `${pct}% · ${periodRangeHint()}`, `<div class="prog"><i style="width:${pct}%"></i></div>`)}
+          ${kpi('normal', counts.normal, 'ปกติ', pLbl)}
+          ${kpi('warning', counts.warning, 'ค่าเริ่มผิดปกติ', pLbl)}
+          ${kpi('critical', counts.critical, 'เกินเกณฑ์', pLbl)}
+          ${kpi('fault', counts.fault, 'ขัดข้อง (F)', pLbl)}
+          ${kpi('standby', counts.standby, 'หยุดรอ (S)', pLbl)}
+          ${kpi('stale', staleN, `ค้างตรวจ`, `ยังไม่เคยตรวจ ${neverCount}`)}
         </div>
 
         ${renderSchedule()}
@@ -2280,10 +2344,16 @@
     }
 
     function drawSystemChart() {
+      const canvas = document.getElementById('chSys');
+      if (!canvas) return;
+      if (typeof Chart === 'undefined') {
+        canvas.parentElement.innerHTML = '<div class="empty">โหลดไลบรารีกราฟไม่สำเร็จ (ตรวจสอบอินเทอร์เน็ต)</div>';
+        return;
+      }
       const mobile = window.innerWidth < 640;
       const labels = MAP_GROUPS.map(g => { const ms = MACHINES.filter(g.match); return `${g.name} (${ms.filter(m => !isStale(m.id)).length}/${ms.length})`; });
       const order = ['normal', 'warning', 'critical', 'fault', 'standby', 'none'];
-      state.charts.sys = new Chart(document.getElementById('chSys'), {
+      state.charts.sys = new Chart(canvas, {
         type: 'bar',
         data: { labels, datasets: order.map(l => ({ label: LV_TH[l], backgroundColor: LV_COLOR[l], data: MAP_GROUPS.map(g => MACHINES.filter(m => g.match(m) && levelFor(m.id) === l).length) })) },
         options: {
@@ -2496,6 +2566,13 @@
     }
 
     function drawUnifiedChart(canvasId, pts, view) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
+      if (typeof Chart === 'undefined') {
+        canvas.parentElement.innerHTML = '<div class="empty">โหลดไลบรารีกราฟไม่สำเร็จ (ตรวจสอบอินเทอร์เน็ต)</div>';
+        return;
+      }
+      const mobile = window.innerWidth < 640;
       const uniqueDates = new Set(pts.map(h => h.date));
       const sameDay = uniqueDates.size === 1;
       const hasMultiSameDay = uniqueDates.size < pts.length;
@@ -2526,7 +2603,7 @@
           else unitColors[u] = '#475569';
           return {
             label: `${f.short || f.label}${u ? ` (${u})` : ''}`,
-            data: pts.map(h => h.values[f.key] ?? null),
+            data: pts.map(h => (h.values || {})[f.key] ?? null),
             yAxisID: axisIdFor(u),
             borderColor: color, backgroundColor: color,
             borderDash: units.length > 1 ? dashes[uIdx % dashes.length] : undefined,
@@ -2549,8 +2626,8 @@
           const axColor = units.length > 1 ? unitColors[u] : undefined;
           scales[id] = {
             position: i % 2 === 0 ? 'left' : 'right',
-            title: { display: !!u, text: u, color: axColor, font: { size: 11, weight: 'bold' } },
-            ticks: axColor ? { color: axColor } : {},
+            title: { display: !!u, text: u, color: axColor, font: { size: mobile ? 10 : 11, weight: 'bold' } },
+            ticks: { ...(axColor ? { color: axColor } : {}), font: { size: mobile ? 10 : 11 } },
             grid: i === 0 ? {} : { drawOnChartArea: false },
             suggestedMin: u === '%' ? 0 : undefined,
             suggestedMax: u === '%' ? 100 : undefined
@@ -2562,7 +2639,7 @@
           const color = isRight ? tempColor : palette[colorIdx++ % palette.length];
           return {
             label: isRight ? (f.short || f.label) + ' (°C)' : (f.short || f.label),
-            data: pts.map(h => h.values[f.key] ?? null),
+            data: pts.map(h => (h.values || {})[f.key] ?? null),
             yAxisID: isRight ? 'y1' : 'y',
             borderColor: color, backgroundColor: color,
             borderDash: isRight ? [4, 2] : undefined,
@@ -2724,6 +2801,7 @@
         document.getElementById('lightbox').style.display = 'flex';
         return;
       }
+      if (e.target.closest('#btnRetry')) { load(); return; }
       if (e.target.closest('#btnHidePhoto')) { state.photoRound = ''; return renderDetail(); }
       if (e.target.closest('#btnSaveChart')) { saveDetailChart(); return; }
       if (e.target.closest('#btnCmpClear')) { state.compareKeys = []; return renderDetail(); }
@@ -2777,10 +2855,21 @@
     });
     document.getElementById('lightbox').addEventListener('click', e => { if (!e.target.closest('#lbLink, #lbImg, #lbMeta')) e.currentTarget.style.display = 'none'; });
     document.addEventListener('keydown', e => { if (e.key === 'Escape') { document.getElementById('lightbox').style.display = 'none'; closeSchedTip(); } });
-    document.getElementById('selPeriod').addEventListener('change', e => { state.period = +e.target.value; render(); });
+    document.getElementById('selPeriod').addEventListener('change', e => { state.period = e.target.value === 'week' ? 'week' : +e.target.value; render(); });
     document.getElementById('btnRefresh').addEventListener('click', load);
     load();
     if (!DEMO) setInterval(() => { if (!document.hidden) load(); }, 5 * 60 * 1000);
+    // Auto-reset weekly KPI & schedule counters immediately when crossing Monday 00:00
+    let lastWeekKey = ymd(currentWeekStart());
+    function checkWeekRollover() {
+      const wk = ymd(currentWeekStart());
+      if (wk !== lastWeekKey) {
+        lastWeekKey = wk;
+        if (!document.hidden) render();
+      }
+    }
+    setInterval(checkWeekRollover, 30 * 1000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) checkWeekRollover(); });
   </script>
 </body>
 

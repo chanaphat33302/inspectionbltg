@@ -48,10 +48,12 @@ const MACHINES = (() => {
   ['Ashบ่อเล็ก', 'ปั๊มจุ่มบ่อ Sump No.1'], ['Ashบ่อเล็ก', 'ปั๊มจุ่มบ่อ Sump No.2'],
   ['Ashบ่อใหม่', 'ปั๊มจุ่มบ่อ Sump No.1'], ['Ashบ่อใหม่', 'ปั๊มจุ่มบ่อ Sump No.2'], ['Ashบ่อใหม่', 'ปั๊มจุ่มบ่อ Sump No.4'],
   ['WaterPlant', 'ปั๊มน้ำร้อน Impure No.1'], ['WaterPlant', 'ปั๊มน้ำเข้าถังทราย No.1'],
-  ['WaterPlant', 'ปั๊มน้ำ RO Water Supply No.1'], ['WaterPlant', 'ปั๊มน้ำ Demin No.1'],
+  ['WaterPlant', 'ปั๊มน้ำ RO Water Supply No.1'], ['WaterPlant', 'ปั๊มน้ำ RO Water Supply No.2'],
+  ['WaterPlant', 'ปั๊มน้ำ Demin No.1'], ['WaterPlant', 'ปั๊มน้ำ Demin No.2'],
   ['WaterPlant', 'ปั๊มดับเพลิงมอเตอร์ไฟฟ้า ระบบน้ำ'],
-  ['Cooling Block1,3', 'ปั๊มน้ำ Cooling IDF Block 1,3'], ['Cooling Block1,3', 'ปั๊มน้ำ Cooling TG No.1'],
-  ['Cooling Block1,3', 'ปั๊มน้ำ Cooling TG No.3'], ['Cooling Block1,3', 'ปั๊มน้ำ Cooling TG No.4 24MW'],
+  ['Cooling Block1,3', 'ปั๊มน้ำ Cooling TG No.1'], ['Cooling Block1,3', 'ปั๊มน้ำ Cooling TG No.2'],
+  ['Cooling Block1,3', 'ปั๊มน้ำ Cooling TG No.3'], ['Cooling Block1,3', 'ปั๊มน้ำ Cooling TG No.4'],
+  ['Cooling Block1,3', 'ปั๊มน้ำ Cooling TG No.5'], ['Cooling Block1,3', 'ปั๊มน้ำ Cooling IDF Block 1,3'],
   ['Block2', 'Main Cooling Pump No.1'], ['Block2', 'Main Cooling Pump No.2'], ['Block2', 'Main Cooling Pump No.3'],
   ['Block2', 'Auxilary Pump No.1'], ['Block2', 'Steam transformer No.2'],
   ['Block2', 'Condensate ใต้ TG block2 No.2'], ['Block2', 'Slurry Pumps No.1'], ['Block2', 'Sluicing Pumps No.1'],
@@ -74,3 +76,8 @@ const MACHINES = (() => {
 
   return list;
 })();
+
+// Aliases so older QR stickers and historical Sheet rows still map to renamed machines
+const LEGACY_MACHINE_IDS = {
+  'pump__Cooling_Block1,3__ปั๊มน้ำ_Cooling_TG_No.4_24MW': 'pump__Cooling_Block1,3__ปั๊มน้ำ_Cooling_TG_No.4'
+};
