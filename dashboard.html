@@ -1839,7 +1839,7 @@
     const params = new URLSearchParams(location.search);
     const DEMO = params.get('demo') === '1' || !CONFIG.APPS_SCRIPT_URL;
     const state = { period: 'week', sys: 'all', schedGroup: null, sel: null, chartView: null, chartRange: 'all', compareKeys: null, photoRound: '', showAllTiles: false, showAllHist: false, records: [], latest: {}, byMachine: {}, charts: {}, error: '' };
-    let isLoading = false;
+    let isLoading = false, lastLoadedAt = 0;
     const CHART_PALETTE = ['#2563eb', '#059669', '#f97316', '#8b5cf6', '#db2777', '#0891b2', '#65a30d', '#dc2626', '#7c3aed', '#0d9488'];
 
     // ---------- map groups (aligned with weekly inspection schedule) ----------
@@ -2141,17 +2141,20 @@
       isLoading = true;
       state.error = '';
       document.getElementById('updated').textContent = 'กำลังโหลด…';
+      const refBtn = document.getElementById('btnRefresh');
+      if (refBtn) { refBtn.disabled = true; refBtn.textContent = '…'; }
       const ctl = new AbortController();
       const timer = setTimeout(() => ctl.abort(), 30000);
       try {
         if (DEMO) { state.records = genDemo(); }
         else {
-          const res = await fetch(`${CONFIG.APPS_SCRIPT_URL}?action=data&days=180&token=${encodeURIComponent(CONFIG.TOKEN)}`, { signal: ctl.signal });
+          const res = await fetch(`${CONFIG.APPS_SCRIPT_URL}?action=data&days=180&token=${encodeURIComponent(CONFIG.TOKEN)}&_t=${Date.now()}`, { signal: ctl.signal, cache: 'no-store' });
           let j; try { j = await res.json(); } catch { throw new Error('เซิร์ฟเวอร์ตอบกลับไม่ถูกต้อง — ตรวจ Deploy (Anyone) และ New version หลังแก้ Code.gs'); }
           if (!j.ok) throw new Error(j.error === 'unauthorized' ? 'TOKEN ไม่ตรงกับ Code.gs' : j.error);
           if (!Array.isArray(j.inspections) || j.service) throw new Error('Apps Script ที่ Deploy อยู่ยังเป็นเวอร์ชันเก่า (ไม่รองรับ Dashboard) — วางโค้ด Code.gs ใหม่ แล้วไปที่ Deploy → Manage deployments → ไอคอนดินสอ → Version: New version → Deploy');
           state.records = j.inspections;
         }
+        lastLoadedAt = Date.now();
         document.getElementById('demoPill').style.display = DEMO ? 'inline-block' : 'none';
         document.getElementById('updated').textContent = 'อัปเดต ' + new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + ` · ${state.records.length} รายการตรวจ`;
       } catch (e) {
@@ -2162,6 +2165,7 @@
       } finally {
         clearTimeout(timer);
         isLoading = false;
+        if (refBtn) { refBtn.disabled = false; refBtn.textContent = '↻'; }
       }
       index(); render();
     }
@@ -2885,7 +2889,14 @@
       }
     }
     setInterval(checkWeekRollover, 30 * 1000);
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) checkWeekRollover(); });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) return;
+      checkWeekRollover();
+      if (!DEMO && Date.now() - lastLoadedAt > 15000) load();
+    });
+    window.addEventListener('storage', e => {
+      if (e.key === 'mi_last_submit' && !DEMO) load();
+    });
   </script>
 </body>
 

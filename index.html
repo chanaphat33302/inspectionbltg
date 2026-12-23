@@ -286,7 +286,7 @@
       machineId: (found || MACHINES[0]).id,
       locked: isLocked,
       notFound: !!requestedId && !found,
-      status: 'R', values: {}, remark: '', date: todayStr(),
+      status: 'R', values: {}, remark: '', date: todayStr(), customDate: false,
       inspector: localStorage.getItem(INSP_KEY) || '', customInspector: false,
       showMissing: false, sending: false, result: null, error: ''
     };
@@ -295,7 +295,7 @@
 
     function resetForm(keepDate = true) {
       state.status = 'R'; state.remark = ''; state.showMissing = false; state.error = '';
-      if (!keepDate) state.date = todayStr();
+      if (!keepDate || !state.customDate) state.date = todayStr();
       state.values = {}; state.photos = []; state.photoBusy = false;
       fieldsOf(curSystem(), state.machineId).forEach(f => { state.values[f.key] = f.type === 'check' ? '/' : ''; });
     }
@@ -470,7 +470,7 @@
       if (t.id === 'selSys') { const first = MACHINES.find(m => m.systemId === t.value); setMachine(first.id); }
       else if (t.id === 'selMachine') setMachine(t.value);
       else if (t.id === 'inpPhoto') addPhotos(t.files);
-      else if (t.id === 'inpDate') state.date = t.value;
+      else if (t.id === 'inpDate') { state.date = t.value; state.customDate = t.value !== todayStr(); }
       else if (t.id === 'selInsp') {
         if (t.value === '__custom') { state.customInspector = true; state.inspector = ''; }
         else { state.customInspector = false; state.inspector = t.value; localStorage.setItem(INSP_KEY, t.value); }
@@ -547,20 +547,26 @@
       return 'เชื่อมต่อ Apps Script ไม่ได้ (' + (e?.message || 'Failed to fetch') + ') — ตรวจว่า Deploy แบบ Access: Anyone และ Authorize สิทธิ์ Drive แล้ว';
     }
 
+    let flushing = false;
     async function flushQueue(manual) {
-      if (!CONFIG.APPS_SCRIPT_URL) return;
+      if (!CONFIG.APPS_SCRIPT_URL || flushing) return;
       let q = loadQueue(), sent = 0;
+      if (!q.length) return;
+      flushing = true;
       if (manual) { state.error = ''; render(); }
-      while (q.length) {
-        try {
-          const j = await postPayload(q[0]);
-          if (!j.ok) { if (manual) { state.error = 'ส่งคิวไม่สำเร็จ: ' + j.error; render(); } break; }
-          q.shift(); saveQueue(q); sent++;
-        } catch (e) {
-          if (manual) { state.error = 'ส่งคิวไม่สำเร็จ: ' + (isNetworkError(e) ? networkReason(e) : e.message); render(); }
-          break;
+      try {
+        while (q.length) {
+          try {
+            const j = await postPayload(q[0]);
+            if (!j.ok) { if (manual) { state.error = 'ส่งคิวไม่สำเร็จ: ' + j.error; render(); } break; }
+            q.shift(); saveQueue(q); sent++;
+          } catch (e) {
+            if (manual) { state.error = 'ส่งคิวไม่สำเร็จ: ' + (isNetworkError(e) ? networkReason(e) : e.message); render(); }
+            break;
+          }
         }
-      }
+      } finally { flushing = false; }
+      if (sent) { try { localStorage.setItem('mi_last_submit', String(Date.now())); } catch {} }
       renderQueueChip();
       if (manual && sent && !q.length) { state.error = ''; render(); }
     }
@@ -600,6 +606,7 @@
       try {
         const j = await postPayload(payload);
         if (!j.ok) throw new Error(j.error || 'unknown error');
+        try { localStorage.setItem('mi_last_submit', String(Date.now())); } catch {}
         state.result = { payload, queued: false };
       } catch (e) {
         if (isNetworkError(e)) {
@@ -614,6 +621,16 @@
     }
 
     window.addEventListener('online', () => flushQueue(false));
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) return;
+      if (!state.customDate && state.date !== todayStr()) {
+        state.date = todayStr();
+        const inp = document.getElementById('inpDate');
+        if (inp) inp.value = state.date;
+      }
+      if (navigator.onLine && loadQueue().length) flushQueue(false);
+    });
+    setInterval(() => { if (!document.hidden && navigator.onLine && loadQueue().length) flushQueue(false); }, 30000);
     render();
     flushQueue(false);
   </script>
