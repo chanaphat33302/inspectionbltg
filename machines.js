@@ -71,7 +71,7 @@ const MACHINES = (() => {
   ].forEach(([z, n]) => add('stoker', z, n));
 
   // 9. Air Compressor & Dryer
-  ['Sullair No.1', 'Sullair No.2', 'Sullair No.3', 'Sullair No.4', 'Air Dryer No.1', 'Air Dryer No.2']
+  ['Sullair No.1', 'Sullair No.2', 'Sullair No.3', 'Sullair No.4', 'Sullair Block3', 'Air Dryer No.1', 'Air Dryer No.2']
     .forEach(n => add('aircomp', 'Air Plant', n));
 
   return list;

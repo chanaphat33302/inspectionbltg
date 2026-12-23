@@ -809,6 +809,8 @@
       cursor: zoom-in;
       background: #e2e8f0;
       border: 1px solid var(--line);
+      user-select: none;
+      -webkit-user-select: none;
     }
 
     .thumbs[hidden] {
@@ -1071,6 +1073,8 @@
       padding: 20px;
       flex-direction: column;
       gap: 10px;
+      user-select: none;
+      -webkit-user-select: none;
     }
 
     #lightbox img {
@@ -1078,6 +1082,16 @@
       max-height: 72vh;
       border-radius: 12px;
       box-shadow: var(--shadow-lg);
+      background: #0f172a;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-user-drag: none;
+      isolation: isolate;
+      transform: translateZ(0);
+    }
+
+    #lightbox img::selection {
+      background: transparent;
     }
 
     #lbMeta {
@@ -1769,7 +1783,7 @@
 
   <div id="lightbox" role="dialog" aria-modal="true" aria-label="ดูรูปถ่ายขยาย">
     <button type="button" id="lbClose">✕ ปิด</button>
-    <img id="lbImg" alt="">
+    <img id="lbImg" alt="" draggable="false">
     <div id="lbMeta"></div>
     <a id="lbLink" target="_blank" rel="noopener">เปิดรูปต้นฉบับใน Google Drive ↗</a>
   </div>
@@ -1809,7 +1823,7 @@
       const meta = photoMeta(rec);
       const attrs = `data-date="${esc(meta.date)}" data-time="${esc(meta.time)}" data-insp="${esc(meta.insp)}" data-caption="${esc(meta.caption)}"${meta.caption ? ` title="${esc(meta.caption)}"` : ''}`;
       return (urls || []).map(driveId).filter(Boolean).map(id =>
-        `<img loading="lazy" src="https://drive.google.com/thumbnail?id=${id}&sz=w${big ? 300 : 160}" data-photo="${id}" ${attrs} alt="${esc(meta.caption || 'รูป')}">`).join('');
+        `<img loading="lazy" draggable="false" src="https://drive.google.com/thumbnail?id=${id}&sz=w${big ? 300 : 160}" data-photo="${id}" ${attrs} alt="${esc(meta.caption || 'รูป')}">`).join('');
     };
 
     // Collapsed-by-default photo block: shows upload date/time, tap to reveal thumbnails
@@ -1830,7 +1844,7 @@
 
     // ---------- map groups (aligned with weekly inspection schedule) ----------
     const isDeaeratorLiftPump = m => m.systemId === 'pump' && m.zone === 'LiftPump' && !m.name.includes('ขี้เถ้า');
-    const isSlatFront = m => m.systemId === 'slat' && m.name.includes('หน้าเตา');
+    const isFurnaceFront = m => (m.systemId === 'slat' || m.systemId === 'belt') && m.name.includes('หน้าเตา');
     const PUMP_GROUPS = [
       {
         id: 'pump_water', name: 'ปั๊มระบบน้ำ',
@@ -1858,9 +1872,10 @@
     ];
     const MAP_GROUPS = SYSTEMS.flatMap(s => {
       if (s.id === 'pump') return PUMP_GROUPS;
-      if (s.id === 'slat') return [{ id: 'slat', name: s.name, match: m => m.systemId === 'slat' && !isSlatFront(m) }];
+      if (s.id === 'belt') return [{ id: 'belt', name: s.name, match: m => m.systemId === 'belt' && !isFurnaceFront(m) }];
+      if (s.id === 'slat') return [{ id: 'slat', name: s.name, match: m => m.systemId === 'slat' && !isFurnaceFront(m) }];
       if (s.id === 'bfp') return [{ id: 'bfp', name: 'Feed Pump & Lift Pump', match: m => m.systemId === 'bfp' || isDeaeratorLiftPump(m) }];
-      if (s.id === 'stoker') return [{ id: 'stoker', name: 'สะพานหน้าเตา และ Stoker', match: m => m.systemId === 'stoker' || isSlatFront(m) }];
+      if (s.id === 'stoker') return [{ id: 'stoker', name: 'สะพานหน้าเตา และ Stoker', match: m => m.systemId === 'stoker' || isFurnaceFront(m) }];
       return [{ id: s.id, name: s.name, match: m => m.systemId === s.id }];
     });
     const getMapGroup = id => MAP_GROUPS.find(g => g.id === id);
@@ -1885,7 +1900,7 @@
         dow: 1, day: 'จันทร์', cls: 'd-mon',
         m: ['A1', 'A2', 'A3', 'A4', 'A5', 'SC11/0', 'SC11/1', 'BC12/0', 'BC12/3', 'BC12/4'],
         a: ['ปั๊มระบบน้ำ', 'ระบบน้ำ Cooling', 'ปั๊มโซนนอก'],
-        n: ['ระบบพัดลม', 'ปั๊มลม']
+        n: ['ระบบพัดลม']
       },
       {
         dow: 2, day: 'อังคาร', cls: 'd-tue',
@@ -1895,8 +1910,8 @@
       },
       {
         dow: 3, day: 'พุธ', cls: 'd-wed',
-        m: ['BC16', 'BC17', 'BC18', 'SC01', 'SC02', 'SC04', 'SC08', 'SC11/1', 'SC12/0', 'Air compressor'],
-        a: ['SC01', 'SC02', 'BC03', 'BC04', 'BC05', 'BC06', 'BC07', 'SC08', 'BC09/0', 'BC09/1', 'BC10', 'BC13'],
+        m: ['BC16', 'BC17', 'BC18', 'SC11/1', 'SC12/0', 'Air compressor'],
+        a: ['SC01', 'SC02', 'BC03', 'SC04', 'BC04', 'BC05', 'BC06', 'BC07', 'SC08', 'BC09/0', 'BC09/1', 'BC10', 'BC13'],
         n: ['ระบบ Bagasse Feeder', 'Modulate Air Damper']
       },
       { dow: 4, day: 'พฤหัสบดี', cls: 'd-thu', allDay: '🧹 ทำความสะอาดบริเวณรอบแผนก จัดเก็บเครื่องมืออุปกรณ์' },
@@ -2780,6 +2795,7 @@
       }
       const ph = e.target.closest('[data-photo]');
       if (ph) {
+        if (window.getSelection) window.getSelection().removeAllRanges();
         const id = ph.dataset.photo;
         const d = ph.dataset.date || '', t = ph.dataset.time || '', insp = ph.dataset.insp || '', cap = ph.dataset.caption || '';
         const lbImg = document.getElementById('lbImg');

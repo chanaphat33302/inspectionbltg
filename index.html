@@ -504,7 +504,10 @@
         img.onload = () => {
           const k = Math.min(1, PHOTO_MAX_SIDE / Math.max(img.width, img.height));
           const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
-          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          const ctx = c.getContext('2d', { colorSpace: 'srgb' }) || c.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, c.width, c.height);
+          ctx.drawImage(img, 0, 0, c.width, c.height);
           URL.revokeObjectURL(url); resolve(c.toDataURL('image/jpeg', PHOTO_QUALITY));
         };
         img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('อ่านรูปไม่ได้')); };
